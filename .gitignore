@@ -219,5 +219,19 @@ marimo/_static/
 marimo/_lsp/
 __marimo__/
 
+# Android / Gradle
+**/.gradle/
+**/build/
+local.properties
+
+# Local tooling
+.pre-commit-cache/
+
+# Local credentials
+configuration/.env.credentials
+
+# Local database backups
+/backups/
+
 # Streamlit
 .streamlit/secrets.toml

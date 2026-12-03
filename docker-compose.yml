@@ -1,0 +1,204 @@
+services:
+  core-api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    command: ["uvicorn", "core_api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      DATABASE_URL: ${DATABASE_URL:-postgresql+asyncpg://application:local-development-only-change-me@postgres:5432/application}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      SERVICE_AUTH_TOKEN: ${SERVICE_AUTH_TOKEN:-local-development-only-change-me}
+      AI_SERVICE_URL: ${AI_SERVICE_URL:-http://ai-service:8001}
+      AUTH_SIGNING_KEY: ${AUTH_SIGNING_KEY:-local-auth-signing-key-change-me}
+      ENABLE_LIVE_THREAT_INTELLIGENCE: ${ENABLE_LIVE_THREAT_INTELLIGENCE:-false}
+      ENABLE_LIVE_LLM: ${ENABLE_LIVE_LLM:-false}
+      ENABLE_LIVE_EMBEDDINGS: ${ENABLE_LIVE_EMBEDDINGS:-false}
+      THREAT_INTELLIGENCE_API_KEY:
+      LLM_API_KEY:
+      EMBEDDING_API_KEY:
+    ports:
+      - "${API_PORT:-8000}:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      ai-service:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=2).read()"
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 15s
+    read_only: true
+    tmpfs:
+      - /tmp
+    restart: unless-stopped
+    networks: [application]
+
+  ai-service:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    command: ["uvicorn", "ai_service.main:app", "--host", "0.0.0.0", "--port", "8001"]
+    environment:
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      SERVICE_AUTH_TOKEN: ${SERVICE_AUTH_TOKEN:-local-development-only-change-me}
+      KNOWLEDGE_INGEST_TOKEN: ${KNOWLEDGE_INGEST_TOKEN:-local-knowledge-ingest-token-change-me}
+      LOCAL_LLM_ENABLED: ${LOCAL_LLM_ENABLED:-true}
+      RAG_ENABLED: ${RAG_ENABLED:-true}
+      OLLAMA_BASE_URL: http://ollama:11434
+      OLLAMA_CHAT_MODEL: ${OLLAMA_CHAT_MODEL:-qwen3:4b}
+      OLLAMA_EMBEDDING_MODEL: ${OLLAMA_EMBEDDING_MODEL:-all-minilm:latest}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      ollama:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health/ready', timeout=2).read()"
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 15s
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    networks: [application]
+
+  ollama:
+    image: ollama/ollama:0.40.19
+    environment:
+      OLLAMA_HOST: 0.0.0.0:11434
+      OLLAMA_KEEP_ALIVE: 5m
+      OLLAMA_NUM_PARALLEL: 1
+    volumes:
+      - ollama-data:/root/.ollama
+    depends_on:
+      ollama-model-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    restart: unless-stopped
+    networks: [application]
+
+  ollama-model-init:
+    image: ollama/ollama:0.40.19
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        ollama serve >/tmp/ollama-init.log 2>&1 & server_pid=$$!;
+        trap 'kill "$$server_pid" 2>/dev/null || true' EXIT;
+        ready=0;
+        for attempt in $$(seq 1 60); do
+          if ollama list >/dev/null 2>&1; then ready=1; break; fi;
+          sleep 2;
+        done;
+        if [ "$$ready" -ne 1 ]; then cat /tmp/ollama-init.log; exit 1; fi;
+        ollama pull "$$OLLAMA_CHAT_MODEL" &&
+        ollama pull "$$OLLAMA_EMBEDDING_MODEL"
+    environment:
+      OLLAMA_HOST: 127.0.0.1:11434
+      OLLAMA_CHAT_MODEL: ${OLLAMA_CHAT_MODEL:-qwen3:4b}
+      OLLAMA_EMBEDDING_MODEL: ${OLLAMA_EMBEDDING_MODEL:-all-minilm:latest}
+    volumes:
+      - ollama-data:/root/.ollama
+    restart: "no"
+    networks: [ollama-egress]
+
+  worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    command: ["celery", "-A", "background_worker.celery_app:celery_app", "worker", "--loglevel=INFO"]
+    environment:
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "from background_worker.celery_app import celery_app; reply=celery_app.control.inspect(timeout=3).ping(); raise SystemExit(0 if reply else 1)"
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    networks: [application]
+
+  postgres:
+    image: pgvector/pgvector:0.8.7-pg16
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-application}
+      POSTGRES_USER: ${POSTGRES_USER:-application}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-development-only-change-me}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+    networks: [application]
+
+  redis:
+    image: redis:7.4-alpine
+    user: "999:1000"
+    entrypoint: ["/usr/local/bin/redis-server"]
+    command: ["--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    networks: [application]
+
+volumes:
+  postgres-data:
+  ollama-data:
+
+networks:
+  application:
+    internal: true
+  ollama-egress:

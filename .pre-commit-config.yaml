@@ -1,0 +1,18 @@
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: Ruff lint
+        entry: uv run --directory backend ruff check .
+        language: system
+        pass_filenames: false
+      - id: ruff-format-check
+        name: Ruff format check
+        entry: uv run --directory backend ruff format --check .
+        language: system
+        pass_filenames: false
+      - id: backend-tests
+        name: Backend tests
+        entry: uv run --directory backend python -m pytest
+        language: system
+        pass_filenames: false

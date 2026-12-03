@@ -1,0 +1,16 @@
+<resources>
+    <style name="Theme.Security" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#1D4ED8</item>
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:navigationBarColor">#F4F7FB</item>
+        <item name="android:statusBarColor">#F4F7FB</item>
+    </style>
+
+    <style name="Theme.Security.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">#080F1E</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_security_shield</item>
+        <item name="postSplashScreenTheme">@style/Theme.Security</item>
+    </style>
+</resources>
