@@ -148,6 +148,11 @@ Installed the existing debug APK with adb install -r on connected V2025, launche
   - **Verified by:** `SecurityAppSmokeTest` (updated), unit tests, lint, and a screenshot review in EN light/dark and TE light.
   - **Status:** implemented. Large-font, TalkBack and reduced-motion checks on a device are pending. Telugu text review is pending.
 
+- **USR-UI-07.** "Improve the following pages UI and animation": welcome, dashboard, message check, threat details, protection center, safety assistant, settings, security overview. Owner chose a blend of an iPhone-like feel and Design A (2026-12-14).
+  - **Implemented in:** `ui/components/IosComponents.kt` (large titles, `IosSegmentedControl`, `InsetGroup`/`InsetRow`, buttons, `IosEasing`), `ScreenLayout.kt` (large titles), `SecurityApplicationContent.kt` (top bar, tab bar, transitions), `ProtectionSummary.kt` (`ActivityRings`), and the screens for each page.
+  - **Verified by:** unit tests, lint, `SecurityAppSmokeTest` on the connected phone, and a screenshot walk-through on the phone (light and dark).
+  - **Status:** implemented. Telugu, large-font, TalkBack and reduced-motion checks are pending.
+
 ## 2026-12-14 free alternatives to paid services
 
 Requested by the owner. Details in `free-service-alternatives.md`. These are foundations, not completed requirements.

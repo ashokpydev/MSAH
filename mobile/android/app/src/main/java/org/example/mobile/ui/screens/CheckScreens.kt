@@ -42,6 +42,20 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import org.example.mobile.R
+import androidx.compose.foundation.background
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import org.example.mobile.ui.components.CardGradients
+import org.example.mobile.ui.components.IosPrimaryButton
+import org.example.mobile.ui.components.IosSegmentedControl
+import org.example.mobile.ui.components.IosTintedButton
+import org.example.mobile.ui.components.VividHero
+import org.example.mobile.ui.components.entrance
 import androidx.compose.material.icons.outlined.CurrencyRupee
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Sms
@@ -88,36 +102,55 @@ fun ManualCheckScreen(
         ManualCheckMode.UPI -> Triple(R.string.manual_upi_label, R.string.manual_upi_placeholder, ThreatRules.MAX_URL_LENGTH)
     }
     ScreenColumn {
-        val (heroIcon, heroTitle, heroColors) = when (state.mode) {
+        val (heroIcon, heroTitle, _) = when (state.mode) {
             ManualCheckMode.MESSAGE -> Triple(Icons.Outlined.Sms, R.string.check_hero_message, AccentGradients.blue)
             ManualCheckMode.URL -> Triple(Icons.Outlined.Link, R.string.check_hero_link, AccentGradients.teal)
             ManualCheckMode.UPI -> Triple(Icons.Outlined.CurrencyRupee, R.string.check_hero_upi, AccentGradients.amber)
         }
-        PageHero(
-            icon = heroIcon,
-            title = stringResource(heroTitle),
-            body = stringResource(R.string.home_actions_subtitle),
-            colors = heroColors,
-        )
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            ManualCheckMode.entries.forEachIndexed { index, mode ->
-                val (modeLabel, modeIcon) = when (mode) {
-                    ManualCheckMode.MESSAGE -> R.string.manual_message_tab to Icons.Outlined.Sms
-                    ManualCheckMode.URL -> R.string.manual_url_tab to Icons.Outlined.Link
-                    ManualCheckMode.UPI -> R.string.manual_upi_tab to Icons.Outlined.CurrencyRupee
-                }
-                SegmentedButton(
-                    selected = state.mode == mode,
-                    onClick = { onModeChange(mode) },
-                    shape = SegmentedButtonDefaults.itemShape(index, ManualCheckMode.entries.size),
-                    icon = { Icon(modeIcon, null, Modifier.size(SegmentedButtonDefaults.IconSize)) },
-                    modifier = Modifier.heightIn(min = 48.dp),
+        val cardColors = when (state.mode) {
+            ManualCheckMode.MESSAGE -> CardGradients.blue
+            ManualCheckMode.URL -> CardGradients.teal
+            ManualCheckMode.UPI -> CardGradients.amber
+        }
+        VividHero(cardColors, Modifier.entrance(0)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(SecuritySpacing.sm), verticalAlignment = Alignment.CenterVertically) {
+                androidx.compose.foundation.layout.Box(
+                    Modifier.size(48.dp).clip(RoundedCornerShape(15.dp)).background(Color.White.copy(alpha = 0.22f)),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Text(stringResource(modeLabel), maxLines = 1)
+                    Icon(heroIcon, contentDescription = null, tint = Color.White)
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        stringResource(heroTitle),
+                        color = Color.White,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.ExtraBold,
+                    )
+                    Text(
+                        stringResource(R.string.home_actions_subtitle),
+                        color = Color.White.copy(alpha = 0.92f),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
                 }
             }
         }
-        OutlinedTextField(
+        IosSegmentedControl(
+            options = ManualCheckMode.entries.map {
+                stringResource(
+                    when (it) {
+                        ManualCheckMode.MESSAGE -> R.string.manual_message_tab
+                        ManualCheckMode.URL -> R.string.manual_url_tab
+                        ManualCheckMode.UPI -> R.string.manual_upi_tab
+                    },
+                )
+            },
+            icons = listOf(Icons.Outlined.Sms, Icons.Outlined.Link, Icons.Outlined.CurrencyRupee),
+            selectedIndex = ManualCheckMode.entries.indexOf(state.mode),
+            onSelect = { onModeChange(ManualCheckMode.entries[it]) },
+            modifier = Modifier.entrance(1),
+        )
+        TextField(
             value = state.currentInput,
             onValueChange = onInputChange,
             label = { Text(stringResource(label)) },
@@ -132,41 +165,46 @@ fun ManualCheckScreen(
             supportingText = {
                 Text(stringResource(R.string.manual_chars, state.currentInput.length, limit))
             },
-            modifier = Modifier.fillMaxWidth().testTag("manual_input"),
+            shape = RoundedCornerShape(18.dp),
+            colors = TextFieldDefaults.colors(
+                focusedContainerColor = MaterialTheme.colorScheme.surface,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                focusedIndicatorColor = Color.Transparent,
+                unfocusedIndicatorColor = Color.Transparent,
+                disabledIndicatorColor = Color.Transparent,
+            ),
+            modifier = Modifier.fillMaxWidth().entrance(2).testTag("manual_input"),
         )
         if (state.inputWasTrimmed) {
             NoteText(stringResource(R.string.manual_trimmed))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(SecuritySpacing.sm)) {
-            OutlinedButton(
+            IosTintedButton(
+                text = stringResource(R.string.manual_paste),
+                icon = Icons.Outlined.ContentPaste,
                 onClick = { pasteFromClipboard(context)?.let(onInputChange) },
-                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-            ) {
-                Icon(Icons.Outlined.ContentPaste, null)
-                Text(stringResource(R.string.manual_paste), Modifier.padding(start = SecuritySpacing.xs))
-            }
-            TextButton(
+                modifier = Modifier.weight(1f),
+            )
+            IosTintedButton(
+                text = stringResource(R.string.manual_clear),
                 onClick = onClear,
                 enabled = state.currentInput.isNotEmpty(),
-                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-            ) {
-                Text(stringResource(R.string.manual_clear))
-            }
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+            )
         }
-        Button(
+        IosPrimaryButton(
+            text = stringResource(R.string.manual_analyze),
+            icon = Icons.Outlined.Search,
             onClick = onAnalyze,
             enabled = state.canAnalyze,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-        ) {
-            Icon(Icons.Outlined.Search, null)
-            Text(stringResource(R.string.manual_analyze), Modifier.padding(start = SecuritySpacing.xs))
-        }
+        )
         if (state.mode == ManualCheckMode.MESSAGE && state.currentInput.isEmpty()) {
             val example = stringResource(R.string.check_example_message)
             TextButton(
                 onClick = { onInputChange(example) },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-            ) { Text(stringResource(R.string.check_try_example)) }
+            ) { Text(stringResource(R.string.check_try_example), fontWeight = FontWeight.SemiBold) }
         }
         NoteText(stringResource(R.string.manual_privacy_notice_v2))
     }
@@ -213,16 +251,18 @@ fun ThreatResultScreen(
 
     RiskHaptics(assessment.level, key = assessment)
     ScreenColumn {
-        RiskHeader(assessment, modifier = Modifier.testTag("risk_header"))
+        RiskHeader(assessment, modifier = Modifier.entrance(0).testTag("risk_header"))
 
         // The most important thing first: what to do now.
-        ActionStepsCard(
-            title = stringResource(R.string.result_actions_title),
-            steps = adviceTexts,
-            level = assessment.level,
-        )
+        androidx.compose.foundation.layout.Box(Modifier.entrance(1)) {
+            ActionStepsCard(
+                title = stringResource(R.string.result_actions_title),
+                steps = adviceTexts,
+                level = assessment.level,
+            )
+        }
 
-        TitledCard(title = stringResource(R.string.result_findings_title)) {
+        TitledCard(title = stringResource(R.string.result_findings_title), modifier = Modifier.entrance(2)) {
             val visible = assessment.findings.filter { it.points > 0 }
             if (visible.isEmpty()) {
                 InfoRow(stringResource(R.string.result_no_findings), RowKind.UNKNOWN)
@@ -243,6 +283,7 @@ fun ThreatResultScreen(
                 if (isMessage) ThreatRules.warningSpans(assessment.redactedInput) else emptyList()
             }
             TitledCard(
+                modifier = Modifier.entrance(3),
                 title = stringResource(R.string.result_checked_content),
                 supporting = if (spans.isNotEmpty()) stringResource(R.string.result_highlight_legend) else null,
             ) {
@@ -279,35 +320,33 @@ fun ThreatResultScreen(
         }
 
         if (assessment.openTarget != null) {
-            OutlinedButton(
+            IosTintedButton(
+                text = stringResource(
+                    if (assessment.kind == ContentKind.QR_UPI || assessment.kind == ContentKind.UPI) {
+                        R.string.action_open_payment_app
+                    } else {
+                        R.string.action_open_link
+                    },
+                ),
+                icon = Icons.AutoMirrored.Outlined.OpenInNew,
                 onClick = { confirmOpen = true },
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-            ) {
-                Icon(Icons.AutoMirrored.Outlined.OpenInNew, null)
-                Text(
-                    stringResource(
-                        if (assessment.kind == ContentKind.QR_UPI || assessment.kind == ContentKind.UPI) {
-                            R.string.action_open_payment_app
-                        } else {
-                            R.string.action_open_link
-                        },
-                    ),
-                    Modifier.padding(start = SecuritySpacing.xs),
-                )
-            }
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(SecuritySpacing.sm)) {
-            OutlinedButton(
+            IosTintedButton(
+                text = stringResource(R.string.action_share_warning),
+                icon = Icons.Outlined.Share,
                 onClick = { ExternalActions.shareText(context, shareSubject, shareBody) },
-                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-            ) {
-                Icon(Icons.Outlined.Share, null)
-                Text(stringResource(R.string.action_share_warning), Modifier.padding(start = SecuritySpacing.xs))
-            }
-            Button(onClick = onCheckAnother, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.action_check_another))
-            }
+                modifier = Modifier.weight(1f).heightIn(min = 52.dp),
+            )
+            IosPrimaryButton(
+                text = stringResource(R.string.action_check_another),
+                onClick = onCheckAnother,
+                modifier = Modifier.weight(1f),
+            )
         }
 
         NoteText(

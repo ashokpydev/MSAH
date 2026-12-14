@@ -59,7 +59,9 @@ fun SecurityCard(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(shape),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        // iOS-style grouped cards: no outline on the light grey background; a faint one in
+        // dark mode, where the surface is close to the background.
+        border = if (isDarkSurface()) BorderStroke(1.dp, MaterialTheme.colorScheme.outline) else null,
     ) {
         content()
     }

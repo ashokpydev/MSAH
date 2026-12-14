@@ -346,3 +346,15 @@ Not run: APK upload from a phone, push delivery with a distributor app, large-fo
 | Screenshots on the emulator: EN light, EN dark (Home, Scan, Settings, scam result), TE light | Reviewed. Fixed: the 1930 banner was cramped in Telugu (button moved under the text); `uiautomator dump` intermittently failed because animations recomposed every frame (reads moved into the draw phase) |
 
 Not run: large fonts, TalkBack, "Remove animations" on a device, the phone's screenshot tour with this build.
+
+## 2026-12-14 iPhone-style blend (connected phone only)
+
+| Command / check | Result |
+|---|---|
+| `./gradlew :app:testOnlineDebugUnitTest :app:testOfflineDebugUnitTest` | 141 tests, 0 failures each |
+| `./gradlew :app:lintOnlineDebug :app:lintOfflineDebug` | 0 errors, 23 warnings each (two new warnings fixed: non-lambda offset, unused `action_back`) |
+| Phone V2025 (Android 13), `adb install -r` + `am instrument`, offline version | OK (11 tests) |
+| Phone V2025, online version | First run: 1 failure (`offlineModePausesSignInAndKeepsChecksWorking`, 10 s wait for "Critical risk"). Run alone: OK. Full rerun: OK (11 tests) |
+| Phone screenshot walk-through: welcome (light status icons fixed during the walk-through), Home, message check, threat details, protection center, assistant (one suggestion), settings, device security; dark mode on Home, Protection, Settings | Reviewed. The online app's data was cleared with `pm clear` to show the welcome pages (it held only the onboarding flag and default settings; signed out). The theme was set back to System default afterwards |
+
+The emulator was not used (owner instruction).

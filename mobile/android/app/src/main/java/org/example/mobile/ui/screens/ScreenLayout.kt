@@ -21,6 +21,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.platform.LocalDensity
+import org.example.mobile.ui.components.LargeTitle
+import org.example.mobile.ui.components.LocalPageChrome
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -36,26 +42,49 @@ import org.example.mobile.ui.theme.SecuritySpacing
 import java.text.DateFormat
 import java.util.Date
 
-/** Scrollable, width-limited page body shared by every screen. */
+/**
+ * Scrollable, width-limited page body shared by every screen. Inside the app's navigation it
+ * opens with the page's large title (iOS style); once that scrolls away the top bar shows the
+ * small title instead. [largeTitle], [eyebrow] and [subtitle] override the defaults.
+ */
 @Composable
 fun ScreenColumn(
     modifier: Modifier = Modifier,
+    largeTitle: String? = null,
+    eyebrow: String? = null,
+    subtitle: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val chrome = LocalPageChrome.current
+    val scroll = rememberScrollState()
+    if (chrome != null) {
+        DisposableEffect(chrome) {
+            chrome.hasLargeTitle = true
+            onDispose { chrome.hasLargeTitle = false }
+        }
+        val threshold = with(LocalDensity.current) { 44.dp.roundToPx() }
+        LaunchedEffect(chrome, scroll) {
+            snapshotFlow { scroll.value > threshold }.collect { chrome.collapsed = it }
+        }
+    }
     Column(
         modifier = modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState()),
+            .verticalScroll(scroll),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Column(
             modifier = Modifier
                 .widthIn(max = 720.dp)
                 .fillMaxWidth()
-                .padding(horizontal = SecuritySpacing.md, vertical = SecuritySpacing.md),
+                .padding(start = SecuritySpacing.md, end = SecuritySpacing.md, top = SecuritySpacing.xs, bottom = SecuritySpacing.xl),
             verticalArrangement = Arrangement.spacedBy(SecuritySpacing.md),
-            content = content,
-        )
+        ) {
+            if (chrome != null) {
+                LargeTitle(largeTitle ?: chrome.title, eyebrow = eyebrow, subtitle = subtitle)
+            }
+            content()
+        }
     }
 }
 

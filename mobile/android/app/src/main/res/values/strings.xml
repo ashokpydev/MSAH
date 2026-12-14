@@ -99,7 +99,6 @@
     <string name="privacy_permissions_summary">Permissions: camera (only while scanning a QR code, after you allow it), network state (connection type and Wi-Fi security), the call-screening role (only if you turn it on) and notifications (online version only, asked when you turn on alerts after signing in). SMS, contacts, call log and location are never requested.</string>
     <string name="error_title">Something needs attention</string>
     <string name="action_continue">Continue</string>
-    <string name="action_back">Back</string>
     <string name="action_skip">Skip</string>
     <string name="action_get_started">Continue as guest</string>
     <string name="onboarding_title_1">Check before you trust</string>

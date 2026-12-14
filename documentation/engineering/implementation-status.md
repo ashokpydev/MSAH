@@ -387,3 +387,32 @@ Still approval-gated, not implemented
 - **Strings:** new EN/TE strings are in `strings_vivid.xml`. Strings left unused by the old Home were removed from both languages.
 - **Verification:** see `TEST_RESULTS.md` (2026-12-14 Design A).
 - **Not verified:** large-font layouts; the "Remove animations" path on a device; TalkBack walk-through; contrast measured with a tool (the stops were chosen by calculation).
+
+## 2026-12-14 iPhone-style blend for the main pages
+
+- **Request:** improve the UI and animation of the welcome page, dashboard, message check, threat details, protection center, safety assistant, settings and security overview. Owner choice: blend an iPhone-like feel with the colourful Design A.
+- **Shared iPhone-style layer** (`ui/components/IosComponents.kt`):
+  - Large page titles. Each page shows its title large; when you scroll, the top bar's small centred title fades in with a hairline under the bar. The small copy is hidden from screen readers, so the page heading is read once.
+  - iOS-style page transitions: the new page slides in over the old one, which drifts left and dims; going back reverses it. Switching tabs cross-fades.
+  - A back chevron on sub-pages.
+  - Tab bar with a hairline, filled icon for the selected tab, a spring bounce and a selection haptic tick.
+  - A sliding segmented control (Theme, Language, check type).
+  - Grouped inset lists with gradient icon squares and coloured status values with dots.
+  - Filled and tinted rounded buttons.
+  - In the light theme cards have no outline.
+- **Pages:**
+  - **Welcome:** swipeable pages; the colour panel blends between pages while swiping; a floating icon; light status-bar icons on this screen only.
+  - **Home:** large "Security overview" title with the date above and the greeting below; the status tiles became a grouped list.
+  - **Message check:** a colourful header, a segmented control, a borderless rounded input, tinted Paste/Clear buttons and a large Check button.
+  - **Threat details:** sections cascade in; Share and Check another use the new buttons.
+  - **Protection center:** a navy hero with Activity-style rings (attention, good, no verdict) and a grouped area list.
+  - **Assistant:** a gradient header, suggestions as a grouped list, iMessage-style bubbles that slide in, a pill input and a round send button.
+  - **Settings:** section headers above rounded cards, segmented controls, and the support links as a grouped list.
+  - **Device security:** a colourful score hero with a white "Check again" button, and "All checks" as a grouped list.
+- **Rules kept:**
+  - Unknown is never green: the device hero is navy when there is no evidence, and the rings use green only for areas with a "good" result.
+  - Statuses are written out.
+  - All motion stops when "Remove animations" is on.
+  - Touch targets are at least 44–48 dp.
+- **Removed:** the unused `action_back` string (the welcome pages now use swipe and Continue).
+- **Not verified:** Telugu on the new pages, large fonts, TalkBack, and "Remove animations" on a device.

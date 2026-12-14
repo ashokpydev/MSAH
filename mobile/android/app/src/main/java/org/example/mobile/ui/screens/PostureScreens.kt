@@ -40,6 +40,15 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.example.mobile.R
+import androidx.compose.ui.graphics.Color
+import org.example.mobile.ui.components.HeroScoreRing
+import org.example.mobile.ui.components.HeroWhiteButton
+import org.example.mobile.ui.components.InsetDivider
+import org.example.mobile.ui.components.InsetGroup
+import org.example.mobile.ui.components.InsetRow
+import org.example.mobile.ui.components.VividHero
+import org.example.mobile.ui.components.entrance
+import org.example.mobile.ui.components.heroColors
 import org.example.mobile.core.domain.NetworkType
 import org.example.mobile.core.domain.posture.AppAssessment
 import org.example.mobile.core.domain.posture.CheckState
@@ -67,6 +76,10 @@ import org.example.mobile.ui.text.label
 import org.example.mobile.ui.text.recommendation
 import org.example.mobile.ui.theme.SecuritySpacing
 
+/**
+ * Colourful posture hero: gradient by risk level (unknown stays navy, never green), animated
+ * score ring, level, explanation and a white re-check button.
+ */
 @Composable
 private fun PostureHeader(
     title: String,
@@ -76,41 +89,31 @@ private fun PostureHeader(
     body: String,
     onRefresh: () -> Unit,
 ) {
-    val color = riskColor(level)
-    ConsolePanel(accent = color) {
+    val colors = heroColors(level)
+    VividHero(colors, Modifier.entrance(0)) {
         Row(
-            horizontalArrangement = Arrangement.spacedBy(SecuritySpacing.lg),
+            horizontalArrangement = Arrangement.spacedBy(SecuritySpacing.md),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            GaugeRing(score = score, color = color, caption = caption, size = 112.dp)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(SecuritySpacing.xs)) {
-                Eyebrow(title)
+            HeroScoreRing(score, caption, size = 108.dp)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(SecuritySpacing.xxs)) {
+                Eyebrow(title, color = Color.White.copy(alpha = 0.85f))
                 Text(
                     stringResource(level.label()),
                     style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = color,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = Color.White,
                     modifier = Modifier.semantics { heading() },
                 )
-                Text(body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(body, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.92f))
             }
         }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.6f))
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(SecuritySpacing.sm),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                stringResource(R.string.home_hero_foot),
-                Modifier.weight(1f),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            FilledTonalButton(onClick = onRefresh, modifier = Modifier.heightIn(min = 48.dp)) {
-                Icon(Icons.Outlined.Refresh, null, Modifier.size(18.dp))
-                Text(stringResource(R.string.action_recheck), Modifier.padding(start = SecuritySpacing.xs))
-            }
-        }
+        HeroWhiteButton(stringResource(R.string.action_recheck), textColor = colors.first(), onClick = onRefresh)
+        Text(
+            stringResource(R.string.home_hero_foot),
+            style = MaterialTheme.typography.labelMedium,
+            color = Color.White.copy(alpha = 0.85f),
+        )
     }
 }
 
@@ -131,7 +134,7 @@ fun DeviceHealthScreen(posture: PostureAssessment?, facts: DeviceFacts?, onRefre
         val checks = posture?.checks.orEmpty()
         val attention = checks.filter { it.state == CheckState.ATTENTION }
         if (attention.isNotEmpty()) {
-            TitledCard(title = stringResource(R.string.device_attention_title)) {
+            TitledCard(title = stringResource(R.string.device_attention_title), modifier = Modifier.entrance(1)) {
                 attention.forEach { result ->
                     Column(verticalArrangement = Arrangement.spacedBy(SecuritySpacing.xxs)) {
                         InfoRow(
@@ -161,19 +164,18 @@ fun DeviceHealthScreen(posture: PostureAssessment?, facts: DeviceFacts?, onRefre
                 }
             }
         }
-        TitledCard(title = stringResource(R.string.device_all_checks)) {
-            checks.forEach { result ->
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(result.check.label()), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                    StatusPill(
-                        stringResource(result.state.label()),
-                        when (result.state) {
-                            CheckState.PASS -> StatusTone.SUCCESS
-                            CheckState.ATTENTION -> StatusTone.WARNING
-                            CheckState.UNKNOWN -> StatusTone.UNKNOWN
-                        },
-                    )
-                }
+        InsetGroup(header = stringResource(R.string.device_all_checks), modifier = Modifier.entrance(2)) {
+            checks.forEachIndexed { index, result ->
+                if (index > 0) InsetDivider(startIndent = SecuritySpacing.md)
+                InsetRow(
+                    title = stringResource(result.check.label()),
+                    value = stringResource(result.state.label()),
+                    valueTone = when (result.state) {
+                        CheckState.PASS -> StatusTone.SUCCESS
+                        CheckState.ATTENTION -> StatusTone.WARNING
+                        CheckState.UNKNOWN -> StatusTone.UNKNOWN
+                    },
+                )
             }
         }
         if (facts != null) {

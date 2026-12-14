@@ -43,6 +43,32 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import org.example.mobile.R
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.outlined.ArrowUpward
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import org.example.mobile.ui.components.InsetDivider
+import org.example.mobile.ui.components.InsetGroup
+import org.example.mobile.ui.components.InsetRow
+import org.example.mobile.ui.components.VividHero
+import org.example.mobile.ui.components.entrance
 import org.example.mobile.core.domain.assistant.AssistantTopic
 import org.example.mobile.core.domain.assistant.ChatTurn
 import org.example.mobile.core.domain.risk.Assessment
@@ -90,67 +116,144 @@ fun AssistantScreen(
             verticalArrangement = Arrangement.spacedBy(SecuritySpacing.sm),
         ) {
             item {
-                PageHero(
-                    icon = Icons.Outlined.Forum,
-                    title = stringResource(R.string.assistant_hero_title),
-                    body = stringResource(R.string.assistant_hero_body),
-                    colors = AccentGradients.violet,
-                )
-            }
-            if (chat.isEmpty()) {
-                item { Eyebrow(stringResource(R.string.assistant_try_asking), Modifier.padding(top = SecuritySpacing.xs)) }
-                items(suggestionTexts) { text -> SuggestionRow(text) { onSend(text) } }
-            }
-            itemsIndexed(chat) { _, turn ->
-                if (turn.fromUser) UserBubble(turn.text) else ReplyBubble(turn, onOpenDetails)
-            }
-        }
-        Surface(tonalElevation = 2.dp) {
-            Row(
-                Modifier.fillMaxWidth().padding(SecuritySpacing.sm),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(SecuritySpacing.xs),
-            ) {
-                if (chat.isNotEmpty()) {
-                    IconButton(onClick = onClear) {
-                        Icon(Icons.Outlined.DeleteSweep, stringResource(R.string.chat_new))
+                VividHero(listOf(Color(0xFF4C1D95), Color(0xFF6D28D9), Color(0xFF4338CA)), Modifier.entrance(0)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(SecuritySpacing.sm), verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            Modifier.size(48.dp).clip(RoundedCornerShape(15.dp)).background(Color.White.copy(alpha = 0.22f)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(Icons.Outlined.Forum, contentDescription = null, tint = Color.White)
+                        }
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                stringResource(R.string.assistant_hero_title),
+                                color = Color.White,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.ExtraBold,
+                                modifier = Modifier.semantics { heading() },
+                            )
+                            Text(
+                                stringResource(R.string.assistant_hero_body),
+                                color = Color.White.copy(alpha = 0.92f),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
                     }
                 }
-                OutlinedTextField(
-                    value = draft,
-                    onValueChange = { draft = it.take(2000) },
-                    placeholder = { Text(stringResource(R.string.assistant_placeholder)) },
-                    maxLines = 4,
-                    modifier = Modifier.weight(1f).testTag("assistant_input"),
-                )
-                FilledIconButton(
-                    onClick = {
-                        onSend(draft)
-                        draft = ""
-                    },
-                    enabled = draft.isNotBlank(),
+            }
+            if (chat.isEmpty()) {
+                item {
+                    InsetGroup(header = stringResource(R.string.assistant_try_asking), modifier = Modifier.entrance(1)) {
+                        suggestionTexts.forEachIndexed { index, text ->
+                            if (index > 0) InsetDivider()
+                            InsetRow(
+                                title = text,
+                                icon = Icons.Outlined.ChatBubbleOutline,
+                                colors = AccentGradients.violet,
+                                onClick = { onSend(text) },
+                            )
+                        }
+                    }
+                }
+            }
+            itemsIndexed(chat) { _, turn ->
+                Box(Modifier.entrance()) {
+                    if (turn.fromUser) UserBubble(turn.text) else ReplyBubble(turn, onOpenDetails)
+                }
+            }
+        }
+        Surface(color = MaterialTheme.colorScheme.background) {
+            Column {
+                HorizontalDivider(thickness = 0.7.dp, color = MaterialTheme.colorScheme.outline)
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = SecuritySpacing.sm, vertical = SecuritySpacing.xs),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(SecuritySpacing.xs),
                 ) {
-                    Icon(Icons.AutoMirrored.Outlined.Send, stringResource(R.string.chat_send))
+                    if (chat.isNotEmpty()) {
+                        IconButton(onClick = onClear) {
+                            Icon(
+                                Icons.Outlined.DeleteSweep,
+                                stringResource(R.string.chat_new),
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    }
+                    TextField(
+                        value = draft,
+                        onValueChange = { draft = it.take(2000) },
+                        placeholder = { Text(stringResource(R.string.assistant_placeholder)) },
+                        maxLines = 4,
+                        shape = RoundedCornerShape(24.dp),
+                        colors = TextFieldDefaults.colors(
+                            focusedContainerColor = MaterialTheme.colorScheme.surface,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                            focusedIndicatorColor = Color.Transparent,
+                            unfocusedIndicatorColor = Color.Transparent,
+                        ),
+                        modifier = Modifier
+                            .weight(1f)
+                            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(24.dp))
+                            .testTag("assistant_input"),
+                    )
+                    val canSend = draft.isNotBlank()
+                    val sendScale by animateFloatAsState(
+                        if (canSend) 1f else 0.85f,
+                        spring(dampingRatio = 0.5f, stiffness = 500f),
+                        label = "send-scale",
+                    )
+                    IconButton(
+                        onClick = {
+                            onSend(draft)
+                            draft = ""
+                        },
+                        enabled = canSend,
+                        modifier = Modifier.graphicsLayer {
+                            scaleX = sendScale
+                            scaleY = sendScale
+                        },
+                    ) {
+                        Box(
+                            Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (canSend) {
+                                        Brush.linearGradient(listOf(Color(0xFF1D4ED8), Color(0xFF4338CA)))
+                                    } else {
+                                        Brush.linearGradient(
+                                            listOf(MaterialTheme.colorScheme.outline, MaterialTheme.colorScheme.outline),
+                                        )
+                                    },
+                                ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                Icons.Outlined.ArrowUpward,
+                                stringResource(R.string.chat_send),
+                                tint = Color.White,
+                                modifier = Modifier.size(22.dp),
+                            )
+                        }
+                    }
                 }
             }
         }
     }
 }
 
+/** The user's message: a blue gradient bubble on the right, iMessage style. */
 @Composable
 private fun UserBubble(text: String) {
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
-        Surface(
-            shape = RoundedCornerShape(18.dp, 18.dp, 4.dp, 18.dp),
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.widthIn(max = 320.dp),
+        Box(
+            Modifier
+                .widthIn(max = 320.dp)
+                .clip(RoundedCornerShape(20.dp, 20.dp, 6.dp, 20.dp))
+                .background(Brush.linearGradient(listOf(Color(0xFF1D4ED8), Color(0xFF4338CA))))
+                .padding(horizontal = 14.dp, vertical = 10.dp),
         ) {
-            Text(
-                text,
-                Modifier.padding(SecuritySpacing.sm),
-                color = MaterialTheme.colorScheme.onPrimary,
-                maxLines = 10,
-            )
+            Text(text, color = Color.White, maxLines = 10)
         }
     }
 }
@@ -159,8 +262,8 @@ private fun UserBubble(text: String) {
 private fun ReplyBubble(turn: ChatTurn, onOpenDetails: (Assessment) -> Unit) {
     val reply = turn.reply ?: return
     Surface(
-        shape = RoundedCornerShape(18.dp, 18.dp, 18.dp, 4.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant,
+        shape = RoundedCornerShape(20.dp, 20.dp, 20.dp, 6.dp),
+        color = MaterialTheme.colorScheme.surface,
         modifier = Modifier.fillMaxWidth(0.92f),
     ) {
         Column(
@@ -184,33 +287,6 @@ private fun ReplyBubble(turn: ChatTurn, onOpenDetails: (Assessment) -> Unit) {
                 }
             }
             NoteText(stringResource(R.string.assistant_reply_note))
-        }
-    }
-}
-
-/** Tappable starter question shown while the chat is empty. */
-@Composable
-private fun SuggestionRow(text: String, onClick: () -> Unit) {
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(SecurityShapes.card),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.7f)),
-        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-    ) {
-        Row(
-            Modifier.padding(horizontal = SecuritySpacing.md, vertical = SecuritySpacing.sm),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(SecuritySpacing.sm),
-        ) {
-            IconWell(Icons.Outlined.ChatBubbleOutline, accentTint(AccentGradients.violet), size = 36.dp)
-            Text(text, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-            Icon(
-                Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-                null,
-                Modifier.size(20.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
     }
 }

@@ -58,7 +58,9 @@ import org.example.mobile.ui.components.HelplineBanner
 import org.example.mobile.ui.components.HeroScoreRing
 import org.example.mobile.ui.components.HeroWhiteButton
 import org.example.mobile.ui.components.NavListRow
-import org.example.mobile.ui.components.StatusChip
+import org.example.mobile.ui.components.InsetDivider
+import org.example.mobile.ui.components.InsetGroup
+import org.example.mobile.ui.components.InsetRow
 import org.example.mobile.ui.components.VividHero
 import org.example.mobile.ui.components.entrance
 import org.example.mobile.ui.components.heroColors
@@ -98,16 +100,7 @@ fun HomeScreen(
     onCheck: (ManualCheckMode) -> Unit,
 ) {
     val context = LocalContext.current
-    ScreenColumn {
-        Column(Modifier.entrance(0), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Eyebrow(todayLabel())
-            Text(
-                stringResource(greeting()),
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.ExtraBold,
-                modifier = Modifier.semantics { heading() },
-            )
-        }
+    ScreenColumn(eyebrow = todayLabel(), subtitle = stringResource(greeting())) {
         ProtectionHero(state, onReview = { onNavigate(SecurityRoutes.DEVICE) }, modifier = Modifier.entrance(1))
         StatusChips(state, onNavigate, Modifier.entrance(2))
         if (state.offlineMode) {
@@ -233,42 +226,38 @@ private fun ProtectionHero(state: SecurityAppUiState, onReview: () -> Unit, modi
     }
 }
 
-/** Calls, Wi-Fi and one-time codes at a glance. Each status is written out; colour repeats it. */
+/** Calls, Wi-Fi and one-time codes as a grouped list. Each status is written out; colour repeats it. */
 @Composable
 private fun StatusChips(state: SecurityAppUiState, onNavigate: (String) -> Unit, modifier: Modifier = Modifier) {
     val callActive = state.call.roleHeld && state.call.settings.screeningEnabled
     val network = state.networkPosture?.level ?: RiskLevel.UNKNOWN
     val otpLevel = rememberOtpPrivacyFacts()?.let(OtpPrivacyRules::level) ?: OtpPrivacyLevel.UNKNOWN
-    Row(
-        modifier.height(IntrinsicSize.Min),
-        horizontalArrangement = Arrangement.spacedBy(SecuritySpacing.xs),
-    ) {
-        StatusChip(
+    InsetGroup(modifier) {
+        InsetRow(
+            title = stringResource(R.string.calls_title),
             icon = Icons.Outlined.Phone,
             colors = AccentGradients.blue,
-            title = stringResource(R.string.calls_title),
-            status = stringResource(if (callActive) R.string.protection_on else R.string.protection_off),
-            tone = if (callActive) StatusTone.SUCCESS else StatusTone.WARNING,
+            value = stringResource(if (callActive) R.string.protection_on else R.string.protection_off),
+            valueTone = if (callActive) StatusTone.SUCCESS else StatusTone.WARNING,
             onClick = { onNavigate(SecurityRoutes.CALLS) },
-            modifier = Modifier.weight(1f).fillMaxHeight(),
         )
-        StatusChip(
+        InsetDivider()
+        InsetRow(
+            title = stringResource(R.string.network_title),
             icon = Icons.Outlined.Wifi,
             colors = AccentGradients.teal,
-            title = stringResource(R.string.network_title),
-            status = stringResource(network.label()),
-            tone = network.tone(),
+            value = stringResource(network.label()),
+            valueTone = network.tone(),
             onClick = { onNavigate(SecurityRoutes.NETWORK) },
-            modifier = Modifier.weight(1f).fillMaxHeight(),
         )
-        StatusChip(
+        InsetDivider()
+        InsetRow(
+            title = stringResource(R.string.otp_title),
             icon = Icons.Outlined.Sms,
             colors = AccentGradients.rose,
-            title = stringResource(R.string.otp_title),
-            status = stringResource(otpLevel.statusLabel()),
-            tone = otpLevel.statusTone(),
+            value = stringResource(otpLevel.statusLabel()),
+            valueTone = otpLevel.statusTone(),
             onClick = { onNavigate(SecurityRoutes.OTP_PRIVACY) },
-            modifier = Modifier.weight(1f).fillMaxHeight(),
         )
     }
 }
@@ -454,22 +443,23 @@ fun ProtectionCenterScreen(state: SecurityAppUiState, onNavigate: (String) -> Un
         ),
     )
     ScreenColumn {
-        ProtectionSummaryPanel(ProtectionTally.of(areas.map { it.tone }))
-        NoteText(stringResource(R.string.protection_summary_body))
-        SecurityCard {
-            Column {
-                areas.forEachIndexed { index, area ->
-                    if (index > 0) ThinDivider()
-                    StatusRow(
-                        title = area.title,
-                        supporting = area.supporting,
-                        status = area.status,
-                        tone = area.tone,
-                        icon = area.icon,
-                        iconGradient = area.colors,
-                        onClick = { onNavigate(area.route) },
-                    )
-                }
+        ProtectionSummaryPanel(ProtectionTally.of(areas.map { it.tone }), Modifier.entrance(0))
+        InsetGroup(
+            modifier = Modifier.entrance(1),
+            header = stringResource(R.string.protection_summary_eyebrow),
+            footer = stringResource(R.string.protection_summary_body),
+        ) {
+            areas.forEachIndexed { index, area ->
+                if (index > 0) InsetDivider()
+                InsetRow(
+                    title = area.title,
+                    subtitle = area.supporting,
+                    icon = area.icon,
+                    colors = area.colors,
+                    value = area.status,
+                    valueTone = area.tone,
+                    onClick = { onNavigate(area.route) },
+                )
             }
         }
     }

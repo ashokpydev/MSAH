@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.runtime.remember
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -45,45 +46,78 @@ data class ProtectionTally(val attention: Int, val good: Int, val other: Int) {
     }
 }
 
-/** Summary at the top of the protection list: how many areas need attention, with a split bar. */
+/**
+ * Summary at the top of the protection list: a navy hero with three concentric rings (iOS
+ * Activity style) for areas that need attention, areas that are good and areas with no verdict.
+ * The counts are always written out; the rings only repeat them. Only "good" uses green, and
+ * no-verdict areas stay grey.
+ */
 @Composable
 fun ProtectionSummaryPanel(tally: ProtectionTally, modifier: Modifier = Modifier) {
-    val semantic = LocalSecuritySemanticColors.current
-    val attentionColor = semantic.highRisk
-    val goodColor = semantic.success
-    val otherColor = semantic.unknown
-    val accent = when {
-        tally.attention > 0 -> attentionColor
-        tally.good > 0 -> goodColor
-        else -> otherColor
-    }
+    val attentionColor = Color(0xFFFB923C)
+    val goodColor = Color(0xFF4ADE80)
+    val otherColor = Color(0xFFCBD5E1)
     val headline = if (tally.attention > 0) {
         pluralStringResource(R.plurals.protection_areas_attention, tally.attention, tally.attention)
     } else {
         stringResource(R.string.protection_nothing_flagged)
     }
-    ConsolePanel(accent = accent, modifier = modifier) {
-        Eyebrow(stringResource(R.string.protection_summary_eyebrow))
-        Text(
-            headline,
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-            color = if (tally.attention > 0) attentionColor else MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.semantics { heading() },
-        )
-        SegmentBar(
-            segments = listOf(tally.attention to attentionColor, tally.good to goodColor, tally.other to otherColor),
-            description = stringResource(
-                R.string.protection_split_cd,
-                tally.attention,
-                tally.good,
-                tally.other,
-            ),
-        )
+    val total = tally.total.coerceAtLeast(1).toFloat()
+    VividHero(listOf(Color(0xFF0F172A), Color(0xFF1E3A8A), Color(0xFF4338CA)), modifier) {
+        Row(horizontalArrangement = Arrangement.spacedBy(SecuritySpacing.md), verticalAlignment = Alignment.CenterVertically) {
+            ActivityRings(
+                rings = listOf(
+                    tally.attention / total to attentionColor,
+                    tally.good / total to goodColor,
+                    tally.other / total to otherColor,
+                ),
+                description = stringResource(R.string.protection_split_cd, tally.attention, tally.good, tally.other),
+            )
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(SecuritySpacing.xxs)) {
+                Eyebrow(stringResource(R.string.protection_summary_eyebrow), color = Color.White.copy(alpha = 0.8f))
+                Text(
+                    headline,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = Color.White,
+                    modifier = Modifier.semantics { heading() },
+                )
+            }
+        }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(SecuritySpacing.sm)) {
             LegendCount(tally.attention, stringResource(R.string.protection_legend_attention), attentionColor, Modifier.weight(1f))
             LegendCount(tally.good, stringResource(R.string.protection_legend_good), goodColor, Modifier.weight(1f))
             LegendCount(tally.other, stringResource(R.string.protection_legend_other), otherColor, Modifier.weight(1f))
+        }
+    }
+}
+
+/** Concentric progress rings that sweep in once. Decorative; [description] carries the numbers. */
+@Composable
+fun ActivityRings(
+    rings: List<Pair<Float, Color>>,
+    description: String,
+    modifier: Modifier = Modifier,
+    size: androidx.compose.ui.unit.Dp = 104.dp,
+) {
+    val reduced = rememberReducedMotion()
+    val progress = remember { androidx.compose.animation.core.Animatable(if (reduced) 1f else 0f) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        progress.animateTo(1f, androidx.compose.animation.core.tween(1200, easing = IosEasing))
+    }
+    androidx.compose.foundation.Canvas(
+        modifier.size(size).clearAndSetSemantics { contentDescription = description },
+    ) {
+        val stroke = 11.dp.toPx()
+        val gap = 3.dp.toPx()
+        rings.forEachIndexed { index, (fraction, color) ->
+            val inset = stroke / 2 + index * (stroke + gap)
+            val arcSize = androidx.compose.ui.geometry.Size(this.size.width - inset * 2, this.size.height - inset * 2)
+            val topLeft = androidx.compose.ui.geometry.Offset(inset, inset)
+            val style = androidx.compose.ui.graphics.drawscope.Stroke(stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+            drawArc(color.copy(alpha = 0.22f), -90f, 360f, false, topLeft, arcSize, style = style)
+            val sweep = 360f * fraction.coerceIn(0f, 1f) * progress.value
+            if (sweep > 0f) drawArc(color, -90f, sweep, false, topLeft, arcSize, style = style)
         }
     }
 }
@@ -115,10 +149,10 @@ fun SegmentBar(segments: List<Pair<Int, Color>>, description: String, modifier: 
 @Composable
 private fun LegendCount(count: Int, label: String, color: Color, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(count.toString(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text(count.toString(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color.White)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Box(Modifier.size(8.dp).background(color, CircleShape))
-            Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(label, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.88f))
         }
     }
 }

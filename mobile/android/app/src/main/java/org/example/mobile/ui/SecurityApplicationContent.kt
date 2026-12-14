@@ -1,6 +1,17 @@
 package org.example.mobile.ui
 
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material.icons.automirrored.outlined.ArrowBackIos
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -72,6 +83,23 @@ import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavGraphBuilder
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.material.icons.filled.ChatBubble
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.QrCodeScanner
+import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.filled.Settings
+import org.example.mobile.ui.components.IosEasing
+import org.example.mobile.ui.components.LocalPageChrome
+import org.example.mobile.ui.components.PageChrome
+import org.example.mobile.ui.components.rememberReducedMotion
+import org.example.mobile.ui.components.rememberSelectionHaptic
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import org.example.mobile.R
@@ -112,14 +140,14 @@ import androidx.compose.runtime.remember
 import androidx.lifecycle.viewmodel.compose.viewModel
 import org.example.mobile.ui.theme.SecuritySpacing
 
-private data class MainDestination(val route: String, val label: Int, val icon: ImageVector)
+private data class MainDestination(val route: String, val label: Int, val icon: ImageVector, val selectedIcon: ImageVector)
 
 private val mainDestinations = listOf(
-    MainDestination(SecurityRoutes.HOME, R.string.nav_home, Icons.Outlined.Home),
-    MainDestination(SecurityRoutes.PROTECTION, R.string.nav_protection, Icons.Outlined.Security),
-    MainDestination(SecurityRoutes.SCAN, R.string.nav_scan, Icons.Outlined.QrCodeScanner),
-    MainDestination(SecurityRoutes.ASSISTANT, R.string.nav_assistant, Icons.Outlined.ChatBubbleOutline),
-    MainDestination(SecurityRoutes.SETTINGS, R.string.nav_settings, Icons.Outlined.Settings),
+    MainDestination(SecurityRoutes.HOME, R.string.nav_home, Icons.Outlined.Home, Icons.Filled.Home),
+    MainDestination(SecurityRoutes.PROTECTION, R.string.nav_protection, Icons.Outlined.Security, Icons.Filled.Security),
+    MainDestination(SecurityRoutes.SCAN, R.string.nav_scan, Icons.Outlined.QrCodeScanner, Icons.Filled.QrCodeScanner),
+    MainDestination(SecurityRoutes.ASSISTANT, R.string.nav_assistant, Icons.Outlined.ChatBubbleOutline, Icons.Filled.ChatBubble),
+    MainDestination(SecurityRoutes.SETTINGS, R.string.nav_settings, Icons.Outlined.Settings, Icons.Filled.Settings),
 )
 
 @Composable
@@ -184,11 +212,29 @@ private fun SecurityNavigation(
         (context.applicationContext as SecurityApplication).container.let(::ServerFeatureViewModelFactory)
     }
 
+    // Large-title state per back-stack entry, shared with the top bar.
+    val chromes = remember { mutableStateMapOf<String, PageChrome>() }
+    val currentChrome = backStackEntry?.id?.let { chromes[it] }
+    val reducedMotion = rememberReducedMotion()
+    val mainRoutes = remember { mainDestinations.map { it.route }.toSet() }
+
+    @Composable
+    fun PageScope(entry: NavBackStackEntry, content: @Composable () -> Unit) {
+        val title = stringResource(routeTitle(entry.destination.route, state))
+        val chrome = remember(entry.id, title) { PageChrome(title) }
+        SideEffect { chromes[entry.id] = chrome }
+        CompositionLocalProvider(LocalPageChrome provides chrome, content = content)
+    }
+
+    fun NavGraphBuilder.page(route: String, content: @Composable (NavBackStackEntry) -> Unit) =
+        composable(route) { entry -> PageScope(entry) { content(entry) } }
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             SecurityTopBar(
                 title = stringResource(routeTitle(route, state)),
+                chrome = currentChrome,
                 showBack = route !in mainDestinations.map { it.route },
                 onBack = { navController.navigateUp() },
                 openIncidents = state.incidents.count { it.status != IncidentStatus.RESOLVED },
@@ -216,25 +262,49 @@ private fun SecurityNavigation(
                 navController = navController,
                 startDestination = SecurityRoutes.HOME,
                 modifier = Modifier.weight(1f),
-                enterTransition = { fadeIn(tween(160)) + slideInHorizontally(tween(160)) { it / 12 } },
-                exitTransition = { fadeOut(tween(120)) + slideOutHorizontally(tween(120)) { -it / 16 } },
-                popEnterTransition = { fadeIn(tween(140)) + slideInHorizontally(tween(140)) { -it / 16 } },
-                popExitTransition = { fadeOut(tween(120)) + slideOutHorizontally(tween(120)) { it / 16 } },
+                // iOS-style push: the new page slides in over the old one, which drifts left.
+                // Switching tabs cross-fades. No motion when animations are turned off.
+                enterTransition = {
+                    when {
+                        reducedMotion -> EnterTransition.None
+                        initialState.destination.route in mainRoutes && targetState.destination.route in mainRoutes ->
+                            fadeIn(tween(220))
+                        else -> slideInHorizontally(tween(420, easing = IosEasing)) { it }
+                    }
+                },
+                exitTransition = {
+                    when {
+                        reducedMotion -> ExitTransition.None
+                        initialState.destination.route in mainRoutes && targetState.destination.route in mainRoutes ->
+                            fadeOut(tween(160))
+                        else -> slideOutHorizontally(tween(420, easing = IosEasing)) { -it / 3 } + fadeOut(tween(420), 0.6f)
+                    }
+                },
+                popEnterTransition = {
+                    if (reducedMotion) {
+                        EnterTransition.None
+                    } else {
+                        slideInHorizontally(tween(380, easing = IosEasing)) { -it / 3 } + fadeIn(tween(380), 0.6f)
+                    }
+                },
+                popExitTransition = {
+                    if (reducedMotion) ExitTransition.None else slideOutHorizontally(tween(380, easing = IosEasing)) { it }
+                },
             ) {
-                composable(SecurityRoutes.HOME) {
+                page(SecurityRoutes.HOME) {
                     HomeScreen(state = state, onNavigate = navigate, onCheck = openCheck)
                 }
-                composable(SecurityRoutes.PROTECTION) {
+                page(SecurityRoutes.PROTECTION) {
                     ProtectionCenterScreen(state = state, onNavigate = navigate)
                 }
-                composable(SecurityRoutes.SCAN) {
+                page(SecurityRoutes.SCAN) {
                     ScanCenterScreen(
                         onNavigate = navigate,
                         onCheck = openCheck,
                         fileScanAvailable = !BuildConfig.OFFLINE_ONLY && BuildConfig.BACKEND_BASE_URL.isNotBlank(),
                     )
                 }
-                composable(SecurityRoutes.FILES) {
+                page(SecurityRoutes.FILES) {
                     val files: FileScanViewModel = viewModel(factory = serverFeatures)
                     val fileState by files.state.collectAsStateWithLifecycle()
                     FileScanScreen(
@@ -248,7 +318,7 @@ private fun SecurityNavigation(
                         ),
                     )
                 }
-                composable(SecurityRoutes.ASSISTANT) {
+                page(SecurityRoutes.ASSISTANT) {
                     AssistantScreen(
                         chat = state.chat,
                         onSend = viewModel::sendChat,
@@ -259,7 +329,7 @@ private fun SecurityNavigation(
                         },
                     )
                 }
-                composable(SecurityRoutes.SETTINGS) {
+                page(SecurityRoutes.SETTINGS) {
                     SettingsScreen(
                         state = state,
                         onThemeChange = viewModel::setThemePreference,
@@ -272,7 +342,7 @@ private fun SecurityNavigation(
                         onOfflineModeChange = viewModel::setOfflineMode,
                     )
                 }
-                composable(SecurityRoutes.CHECK) {
+                page(SecurityRoutes.CHECK) {
                     ManualCheckScreen(
                         state = state.manualCheck,
                         onModeChange = viewModel::setManualCheckMode,
@@ -283,7 +353,7 @@ private fun SecurityNavigation(
                         },
                     )
                 }
-                composable(SecurityRoutes.RESULT) {
+                page(SecurityRoutes.RESULT) {
                     ThreatResultScreen(
                         assessment = state.result,
                         onCheckAnother = {
@@ -295,7 +365,7 @@ private fun SecurityNavigation(
                         onStartRecovery = { navigate(SecurityRoutes.INCIDENTS) },
                     )
                 }
-                composable(SecurityRoutes.QR) {
+                page(SecurityRoutes.QR) {
                     QrScannerScreen(onPayload = { payload ->
                         viewModel.analyzeQr(payload)
                         navController.navigate(SecurityRoutes.RESULT) {
@@ -303,7 +373,7 @@ private fun SecurityNavigation(
                         }
                     })
                 }
-                composable(SecurityRoutes.CALLS) {
+                page(SecurityRoutes.CALLS) {
                     CallProtectionScreen(
                         state = state.call,
                         actions = CallActions(
@@ -318,16 +388,16 @@ private fun SecurityNavigation(
                         ),
                     )
                 }
-                composable(SecurityRoutes.DEVICE) {
+                page(SecurityRoutes.DEVICE) {
                     DeviceHealthScreen(state.devicePosture, state.device, viewModel::refreshPosture)
                 }
-                composable(SecurityRoutes.NETWORK) {
+                page(SecurityRoutes.NETWORK) {
                     NetworkScreen(state.networkPosture, state.network, viewModel::refreshPosture)
                 }
-                composable(SecurityRoutes.APPS) {
+                page(SecurityRoutes.APPS) {
                     AppPrivacyScreen(state.apps, state.appsLoading, viewModel::loadApps)
                 }
-                composable(SecurityRoutes.INCIDENTS) {
+                page(SecurityRoutes.INCIDENTS) {
                     IncidentsScreen(
                         incidents = state.incidents,
                         actions = IncidentActions(
@@ -338,7 +408,7 @@ private fun SecurityNavigation(
                         ),
                     )
                 }
-                composable(SecurityRoutes.ACCOUNT) {
+                page(SecurityRoutes.ACCOUNT) {
                     val account by accountViewModel.state.collectAsStateWithLifecycle()
                     AccountScreen(
                         state = account,
@@ -354,13 +424,13 @@ private fun SecurityNavigation(
                         ),
                     )
                 }
-                composable(SecurityRoutes.NOTIFICATIONS) {
+                page(SecurityRoutes.NOTIFICATIONS) {
                     val alerts: AlertsViewModel = viewModel(factory = serverFeatures)
                     val alertState by alerts.state.collectAsStateWithLifecycle()
                     AlertsScreen(alertState, onRefresh = alerts::refresh, onOpenAccount = { navigate(SecurityRoutes.ACCOUNT) })
                 }
-                composable(SecurityRoutes.FAMILY) { FamilyScreen() }
-                composable(SecurityRoutes.OTP_PRIVACY) { OtpPrivacyScreen() }
+                page(SecurityRoutes.FAMILY) { FamilyScreen() }
+                page(SecurityRoutes.OTP_PRIVACY) { OtpPrivacyScreen() }
             }
         }
     }
@@ -439,12 +509,15 @@ private fun routeTitle(route: String?, state: SecurityAppUiState): Int = when (r
 }
 
 /**
- * Top bar. Main tabs show the shield mark and quick links to incidents (with a dot while any are
- * open) and the account; sub-pages show a back arrow instead.
+ * iOS-style navigation bar. Pages with a large title show it in their content, and the bar's
+ * small centred title fades in only once that has scrolled away (with a hairline beneath).
+ * Sub-pages get a back chevron; main tabs get quick links to incidents (dot while any are open)
+ * and the account.
  */
 @Composable
 private fun SecurityTopBar(
     title: String,
+    chrome: PageChrome?,
     showBack: Boolean,
     onBack: () -> Unit,
     openIncidents: Int,
@@ -452,53 +525,62 @@ private fun SecurityTopBar(
     onAccount: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
+    val largeTitle = chrome?.hasLargeTitle == true
+    val showSmallTitle = !largeTitle || chrome?.collapsed == true
+    val titleAlpha by animateFloatAsState(if (showSmallTitle) 1f else 0f, tween(180), label = "bar-title")
     Surface(modifier = Modifier.statusBarsPadding(), color = colors.background) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = SecuritySpacing.xs, end = SecuritySpacing.md)
-                .heightIn(min = 64.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (showBack) {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.cd_back))
+        Column {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 56.dp)
+                    .padding(horizontal = SecuritySpacing.xs),
+            ) {
+                if (showBack) {
+                    IconButton(onClick = onBack, modifier = Modifier.align(Alignment.CenterStart)) {
+                        Icon(
+                            Icons.AutoMirrored.Outlined.ArrowBackIos,
+                            contentDescription = stringResource(R.string.cd_back),
+                            tint = colors.primary,
+                            modifier = Modifier.padding(start = 6.dp).size(22.dp),
+                        )
+                    }
                 }
-            } else {
-                Box(
-                    Modifier
-                        .padding(start = SecuritySpacing.xs)
-                        .size(40.dp)
-                        .clip(RoundedCornerShape(13.dp))
-                        .background(colors.primary.copy(alpha = 0.14f))
-                        .border(1.dp, colors.primary.copy(alpha = 0.35f), RoundedCornerShape(13.dp)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(Icons.Outlined.Shield, contentDescription = null, tint = colors.primary, modifier = Modifier.size(22.dp))
+                if (titleAlpha > 0f) {
+                    Text(
+                        text = title,
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .padding(horizontal = 104.dp)
+                            .graphicsLayer { alpha = titleAlpha }
+                            // With a large title on the page, that title is the heading; the
+                            // small copy here is decoration only.
+                            .then(if (largeTitle) Modifier.clearAndSetSemantics { } else Modifier.semantics { heading() }),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                if (!showBack) {
+                    Row(Modifier.align(Alignment.CenterEnd).padding(end = SecuritySpacing.xs)) {
+                        val incidentsLabel = stringResource(
+                            R.string.cd_open_incidents,
+                            if (openIncidents == 0) {
+                                stringResource(R.string.state_none_open)
+                            } else {
+                                pluralStringResource(R.plurals.incidents_open, openIncidents, openIncidents)
+                            },
+                        )
+                        TopBarIcon(Icons.Outlined.Report, incidentsLabel, onIncidents, showDot = openIncidents > 0)
+                        TopBarIcon(Icons.Outlined.AccountCircle, stringResource(R.string.cd_open_account), onAccount)
+                    }
                 }
             }
-            Text(
-                text = title,
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(start = SecuritySpacing.sm)
-                    .semantics { heading() },
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                maxLines = 2,
+            HorizontalDivider(
+                thickness = 0.7.dp,
+                color = colors.outline.copy(alpha = if (showSmallTitle && largeTitle) 1f else 0f),
             )
-            if (!showBack) {
-                val incidentsLabel = stringResource(
-                    R.string.cd_open_incidents,
-                    if (openIncidents == 0) {
-                        stringResource(R.string.state_none_open)
-                    } else {
-                        pluralStringResource(R.plurals.incidents_open, openIncidents, openIncidents)
-                    },
-                )
-                TopBarIcon(Icons.Outlined.Report, incidentsLabel, onIncidents, showDot = openIncidents > 0)
-                TopBarIcon(Icons.Outlined.AccountCircle, stringResource(R.string.cd_open_account), onAccount)
-            }
         }
     }
 }
@@ -511,20 +593,19 @@ private fun TopBarIcon(icon: ImageVector, label: String, onClick: () -> Unit, sh
         Modifier
             .padding(start = SecuritySpacing.xs)
             .size(44.dp)
-            .clip(RoundedCornerShape(14.dp))
+            .clip(CircleShape)
             .background(colors.surface)
-            .border(1.dp, colors.outline, RoundedCornerShape(14.dp))
             .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = null, modifier = Modifier.size(22.dp))
+        Icon(icon, contentDescription = null, tint = colors.primary, modifier = Modifier.size(22.dp))
         if (showDot) {
             Box(
                 Modifier
                     .align(Alignment.TopEnd)
-                    .padding(8.dp)
-                    .size(8.dp)
+                    .padding(9.dp)
+                    .size(9.dp)
                     .clip(CircleShape)
                     .background(dot),
             )
@@ -532,30 +613,67 @@ private fun TopBarIcon(icon: ImageVector, label: String, onClick: () -> Unit, sh
     }
 }
 
-@Composable
-private fun navItemColors() = NavigationBarItemDefaults.colors(
-    selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
-    selectedTextColor = MaterialTheme.colorScheme.primary,
-    indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-)
-
+/**
+ * iOS-style tab bar: hairline on top, filled icon and tinted label for the chosen tab, a small
+ * spring bounce and a selection tick when it changes.
+ */
 @Composable
 private fun MainNavigationBar(selectedRoute: String, onSelect: (String) -> Unit) {
-    Column {
-        HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-        NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
-            mainDestinations.forEach { destination ->
-                val label = stringResource(destination.label)
-                val selected = destination.route == selectedRoute
-                NavigationBarItem(
-                    selected = selected,
-                    onClick = { onSelect(destination.route) },
-                    icon = { Icon(destination.icon, contentDescription = null) },
-                    label = { Text(label, maxLines = 1, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal) },
-                    colors = navItemColors(),
-                )
+    val tick = rememberSelectionHaptic()
+    val reduced = rememberReducedMotion()
+    Surface(color = MaterialTheme.colorScheme.surface.copy(alpha = 0.97f)) {
+        Column {
+            HorizontalDivider(thickness = 0.7.dp, color = MaterialTheme.colorScheme.outline)
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .heightIn(min = 60.dp)
+                    .selectableGroup(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                mainDestinations.forEach { destination ->
+                    val selected = destination.route == selectedRoute
+                    val scale = remember { Animatable(1f) }
+                    LaunchedEffect(selected) {
+                        if (selected && !reduced) {
+                            scale.snapTo(0.82f)
+                            scale.animateTo(1f, spring(dampingRatio = 0.42f, stiffness = 500f))
+                        }
+                    }
+                    val tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                    Column(
+                        Modifier
+                            .weight(1f)
+                            .heightIn(min = 56.dp)
+                            .selectable(selected = selected, role = Role.Tab) {
+                                if (!selected) tick()
+                                onSelect(destination.route)
+                            }
+                            .padding(vertical = 6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        Icon(
+                            if (selected) destination.selectedIcon else destination.icon,
+                            contentDescription = null,
+                            tint = tint,
+                            modifier = Modifier.size(26.dp).graphicsLayer {
+                                scaleX = scale.value
+                                scaleY = scale.value
+                            },
+                        )
+                        Text(
+                            stringResource(destination.label),
+                            color = tint,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(top = 2.dp),
+                        )
+                    }
+                }
             }
         }
     }

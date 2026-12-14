@@ -1,14 +1,18 @@
 package org.example.mobile.ui.screens
 
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.remember
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.foundation.clickable
@@ -90,6 +94,10 @@ import androidx.compose.ui.platform.LocalContext
 import org.example.mobile.SecurityApplication
 import org.example.mobile.ui.components.PushAlertsSetting
 import org.example.mobile.ui.components.entrance
+import org.example.mobile.ui.components.InsetDivider
+import org.example.mobile.ui.components.InsetGroup
+import org.example.mobile.ui.components.InsetRow
+import org.example.mobile.ui.components.IosSegmentedControl
 import org.example.mobile.ui.components.pressScale
 
 @Composable
@@ -194,23 +202,34 @@ fun SettingsScreen(
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             ) { Text(stringResource(R.string.action_delete_local_data)) }
         }
-        PreferenceGroup(
-            title = stringResource(R.string.settings_support),
-            icon = Icons.Outlined.SupportAgent,
-            colors = AccentGradients.amber,
-        ) {
-            SettingsLink(stringResource(R.string.settings_incidents), Icons.Outlined.HealthAndSafety) {
-                onNavigate(SecurityRoutes.INCIDENTS)
-            }
-            SettingsLink(stringResource(R.string.settings_account), Icons.Outlined.AccountCircle) {
-                onNavigate(SecurityRoutes.ACCOUNT)
-            }
-            SettingsLink(stringResource(R.string.settings_notifications), Icons.Outlined.Notifications) {
-                onNavigate(SecurityRoutes.NOTIFICATIONS)
-            }
-            SettingsLink(stringResource(R.string.settings_family), Icons.Outlined.Lock) {
-                onNavigate(SecurityRoutes.FAMILY)
-            }
+        InsetGroup(header = stringResource(R.string.settings_support)) {
+            InsetRow(
+                title = stringResource(R.string.settings_incidents),
+                icon = Icons.Outlined.HealthAndSafety,
+                colors = AccentGradients.amber,
+                onClick = { onNavigate(SecurityRoutes.INCIDENTS) },
+            )
+            InsetDivider()
+            InsetRow(
+                title = stringResource(R.string.settings_account),
+                icon = Icons.Outlined.AccountCircle,
+                colors = AccentGradients.blue,
+                onClick = { onNavigate(SecurityRoutes.ACCOUNT) },
+            )
+            InsetDivider()
+            InsetRow(
+                title = stringResource(R.string.settings_notifications),
+                icon = Icons.Outlined.Notifications,
+                colors = AccentGradients.rose,
+                onClick = { onNavigate(SecurityRoutes.NOTIFICATIONS) },
+            )
+            InsetDivider()
+            InsetRow(
+                title = stringResource(R.string.settings_family),
+                icon = Icons.Outlined.Lock,
+                colors = AccentGradients.violet,
+                onClick = { onNavigate(SecurityRoutes.FAMILY) },
+            )
         }
         NoteText(stringResource(R.string.application_identity_notice))
     }
@@ -233,6 +252,7 @@ fun SettingsScreen(
     }
 }
 
+/** iOS-style settings section: a header (small icon and title) above a rounded card. */
 @Composable
 private fun PreferenceGroup(
     title: String,
@@ -240,24 +260,26 @@ private fun PreferenceGroup(
     colors: List<Color>,
     content: @Composable () -> Unit,
 ) {
-    SecurityCard {
-        Column(
-            modifier = Modifier.padding(SecuritySpacing.md),
-            verticalArrangement = Arrangement.spacedBy(SecuritySpacing.sm),
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(
+            Modifier.padding(start = SecuritySpacing.md),
+            horizontalArrangement = Arrangement.spacedBy(SecuritySpacing.xs),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(SecuritySpacing.sm),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                IconWell(icon, accentTint(colors), size = 36.dp)
-                Text(
-                    title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.semantics { heading() },
-                )
-            }
-            content()
+            Icon(icon, contentDescription = null, tint = accentTint(colors), modifier = Modifier.size(18.dp))
+            Text(
+                title,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.semantics { heading() },
+            )
+        }
+        SecurityCard(shape = 18.dp) {
+            Column(
+                modifier = Modifier.padding(SecuritySpacing.md),
+                verticalArrangement = Arrangement.spacedBy(SecuritySpacing.sm),
+            ) { content() }
         }
     }
 }
@@ -271,46 +293,26 @@ private fun <T> PreferenceChoices(
     onSelect: (T) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(SecuritySpacing.xs)) {
-        Text(label, style = MaterialTheme.typography.bodyMedium)
-        // No check icon: the fill already marks the choice, and the icon would wrap longer labels.
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
-            values.forEachIndexed { index, value ->
-                SegmentedButton(
-                    selected = value == selected,
-                    onClick = { onSelect(value) },
-                    shape = SegmentedButtonDefaults.itemShape(index, values.size),
-                    icon = {},
-                    modifier = Modifier.fillMaxHeight().heightIn(min = 48.dp),
-                ) { Text(valueLabel(value), textAlign = TextAlign.Center) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SettingsLink(title: String, icon: ImageVector, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 52.dp)
-            .clickable(onClick = onClick)
-            .padding(vertical = SecuritySpacing.xs),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(SecuritySpacing.md),
-    ) {
-        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
-        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-        Icon(Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = null)
+        Text(label, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+        IosSegmentedControl(
+            options = values.map { valueLabel(it) },
+            selectedIndex = values.indexOf(selected),
+            onSelect = { onSelect(values[it]) },
+        )
     }
 }
 
 private val ONBOARDING_ART = listOf(
-    Icons.Outlined.Security to AccentGradients.indigo.plus(Color(0xFF7C3AED)),
-    Icons.Outlined.Smartphone to listOf(Color(0xFF065F46), Color(0xFF0F766E), Color(0xFF0891B2)),
-    Icons.Outlined.TouchApp to listOf(Color(0xFF4338CA), Color(0xFF7C3AED), Color(0xFFC026D3)),
-    Icons.AutoMirrored.Outlined.HelpOutline to listOf(Color(0xFF334155), Color(0xFF1E3A8A), Color(0xFF1D4ED8)),
+    Icons.Outlined.Security to listOf(Color(0xFF312E81), Color(0xFF4338CA), Color(0xFF7C3AED)),
+    Icons.Outlined.Smartphone to listOf(Color(0xFF0F766E), Color(0xFF0E7490), Color(0xFF1D4ED8)),
+    Icons.Outlined.TouchApp to listOf(Color(0xFF6D28D9), Color(0xFF9333EA), Color(0xFFC026D3)),
+    Icons.AutoMirrored.Outlined.HelpOutline to listOf(Color(0xFF0F172A), Color(0xFF1E3A8A), Color(0xFF1D4ED8)),
 )
 
+/**
+ * Welcome pages. Swipe or tap Continue; the colour panel blends between pages as you swipe and
+ * the icon floats gently (still when animations are off).
+ */
 @Composable
 fun OnboardingScreen(onComplete: () -> Unit) {
     val slides = listOf(
@@ -319,72 +321,144 @@ fun OnboardingScreen(onComplete: () -> Unit) {
         R.string.onboarding_title_3 to R.string.onboarding_body_3,
         R.string.onboarding_title_4 to R.string.onboarding_body_4,
     )
-    var page by rememberSaveable { mutableIntStateOf(0) }
-    AnimatedContent(
-        targetState = page.coerceIn(0, slides.lastIndex),
-        transitionSpec = {
-            val forward = targetState > initialState
-            (slideInHorizontally(tween(320)) { if (forward) it / 3 else -it / 3 } + fadeIn(tween(320))) togetherWith
-                (slideOutHorizontally(tween(240)) { if (forward) -it / 4 else it / 4 } + fadeOut(tween(200)))
-        },
-        label = "onboarding-page",
-    ) { visiblePage ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .systemBarsPadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = SecuritySpacing.xl, vertical = SecuritySpacing.md),
-            verticalArrangement = Arrangement.spacedBy(SecuritySpacing.lg),
-        ) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onComplete) { Text(stringResource(R.string.action_skip)) }
-            }
-            val art = ONBOARDING_ART[visiblePage]
-            val accent = org.example.mobile.ui.components.accentTint(art.second)
-            org.example.mobile.ui.components.ConsolePanel(accent) {
-                Box(
-                    Modifier.fillMaxWidth().padding(vertical = SecuritySpacing.lg),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Box(Modifier.size(172.dp).background(accent.copy(alpha = 0.06f), CircleShape))
-                    Box(Modifier.size(128.dp).background(accent.copy(alpha = 0.10f), CircleShape))
-                    org.example.mobile.ui.components.IconWell(art.first, accent, size = 88.dp)
+    val pager = androidx.compose.foundation.pager.rememberPagerState { slides.size }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val reduced = org.example.mobile.ui.components.rememberReducedMotion()
+    val tick = org.example.mobile.ui.components.rememberSelectionHaptic()
+    var artBottom by remember { mutableIntStateOf(0) }
+    val float = androidx.compose.animation.core.rememberInfiniteTransition(label = "welcome-float").animateFloat(
+        initialValue = 0f,
+        targetValue = if (reduced) 0f else 1f,
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+            tween(2600, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+            androidx.compose.animation.core.RepeatMode.Reverse,
+        ),
+        label = "welcome-float-t",
+    )
+    androidx.compose.runtime.LaunchedEffect(pager) {
+        androidx.compose.runtime.snapshotFlow { pager.currentPage }.collect { tick() }
+    }
+    // White status-bar icons over the colour panel; restored when the welcome pages close.
+    val view = androidx.compose.ui.platform.LocalView.current
+    androidx.compose.runtime.DisposableEffect(view) {
+        val window = (view.context as? android.app.Activity)?.window
+        val controller = window?.let { androidx.core.view.WindowCompat.getInsetsController(it, view) }
+        val previous = controller?.isAppearanceLightStatusBars
+        controller?.isAppearanceLightStatusBars = false
+        onDispose { if (previous != null) controller.isAppearanceLightStatusBars = previous }
+    }
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        // Colour panel behind the artwork; it ends just below the icon area.
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(with(androidx.compose.ui.platform.LocalDensity.current) { artBottom.toDp() })
+                .clip(RoundedCornerShape(bottomStart = 40.dp, bottomEnd = 40.dp))
+                .drawBehind {
+                    val position = pager.currentPage + pager.currentPageOffsetFraction
+                    ONBOARDING_ART.forEachIndexed { index, art ->
+                        val alpha = (1f - kotlin.math.abs(position - index)).coerceIn(0f, 1f)
+                        if (alpha > 0f) drawRect(Brush.linearGradient(art.second), alpha = alpha)
+                    }
+                    val t = float.value
+                    drawCircle(Color.White.copy(alpha = 0.10f), size.width * 0.5f, Offset(size.width * (0.95f - 0.06f * t), size.height * 0.05f))
+                    drawCircle(Color.White.copy(alpha = 0.07f), size.width * 0.32f, Offset(size.width * (0.04f + 0.05f * t), size.height * 0.95f))
+                },
+        )
+        Column(Modifier.fillMaxSize().systemBarsPadding()) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = SecuritySpacing.sm), horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = onComplete) {
+                    Text(stringResource(R.string.action_skip), color = Color.White, fontWeight = FontWeight.Bold)
                 }
             }
-            Text(
-                stringResource(slides[visiblePage].first),
-                style = MaterialTheme.typography.headlineLarge,
-                fontWeight = FontWeight.Bold,
-            )
-            Text(
-                stringResource(slides[visiblePage].second),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            androidx.compose.foundation.pager.HorizontalPager(state = pager, modifier = Modifier.weight(1f)) { index ->
+                Column(Modifier.fillMaxSize()) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                            .onGloballyPositioned { if (index == 0) artBottom = (it.positionInRoot().y + it.size.height).toInt() + 24 },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Box(
+                            Modifier
+                                .size(200.dp)
+                                .drawBehind {
+                                    val pulse = float.value
+                                    drawCircle(Color.White.copy(alpha = 0.10f + 0.05f * pulse), size.minDimension * (0.48f + 0.03f * pulse))
+                                    drawCircle(Color.White.copy(alpha = 0.16f), size.minDimension * 0.36f)
+                                },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Box(
+                                Modifier
+                                    .graphicsLayer { translationY = (float.value - 0.5f) * 14.dp.toPx() }
+                                    .size(108.dp)
+                                    .clip(RoundedCornerShape(32.dp))
+                                    .background(Color.White.copy(alpha = 0.95f)),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    ONBOARDING_ART[index].first,
+                                    contentDescription = null,
+                                    tint = ONBOARDING_ART[index].second[1],
+                                    modifier = Modifier.size(56.dp),
+                                )
+                            }
+                        }
+                    }
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .weight(0.8f)
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = SecuritySpacing.xl)
+                            .padding(top = 40.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(SecuritySpacing.sm),
+                    ) {
+                        Text(
+                            stringResource(slides[index].first),
+                            style = MaterialTheme.typography.headlineLarge.copy(letterSpacing = (-0.5).sp),
+                            fontWeight = FontWeight.ExtraBold,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.semantics { heading() },
+                        )
+                        Text(
+                            stringResource(slides[index].second),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                }
+            }
+            val visiblePage = pager.currentPage
             val pageLabel = stringResource(R.string.onboarding_page, visiblePage + 1, slides.size)
-            PageDots(
-                count = slides.size,
-                selected = visiblePage,
-                modifier = Modifier.align(Alignment.CenterHorizontally).semantics { contentDescription = pageLabel },
-            )
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(SecuritySpacing.sm)) {
-                if (visiblePage > 0) {
-                    TextButton(
-                        onClick = { page = visiblePage - 1 },
-                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                    ) { Text(stringResource(R.string.action_back)) }
-                }
-                Button(
-                    onClick = { if (visiblePage == slides.lastIndex) onComplete() else page = visiblePage + 1 },
-                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                ) {
-                    Text(
-                        stringResource(
-                            if (visiblePage == slides.lastIndex) R.string.action_get_started else R.string.action_continue,
-                        ),
-                    )
-                }
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = SecuritySpacing.xl, vertical = SecuritySpacing.md),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(SecuritySpacing.md),
+            ) {
+                PageDots(
+                    count = slides.size,
+                    selected = visiblePage,
+                    modifier = Modifier.semantics { contentDescription = pageLabel },
+                )
+                org.example.mobile.ui.components.IosPrimaryButton(
+                    text = stringResource(
+                        if (visiblePage == slides.lastIndex) R.string.action_get_started else R.string.action_continue,
+                    ),
+                    onClick = {
+                        if (visiblePage == slides.lastIndex) {
+                            onComplete()
+                        } else {
+                            scope.launch { pager.animateScrollToPage(visiblePage + 1) }
+                        }
+                    },
+                    container = ONBOARDING_ART[visiblePage].second[1],
+                    content = Color.White,
+                )
             }
         }
     }
