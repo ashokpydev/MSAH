@@ -41,7 +41,7 @@ def test_rag_abstains_without_retrieved_approved_evidence(monkeypatch) -> None:
         async def embed(self, texts):
             return [[0.0] * rag.EMBEDDING_DIMENSION]
 
-        async def generate(self, query, locale, chunks):
+        async def generate(self, query, locale, chunks, history=None):
             raise AssertionError("generation must not run without retrieved evidence")
 
     async def no_evidence(*args, **kwargs):
@@ -77,7 +77,7 @@ def test_rag_rejects_model_citations_outside_retrieved_context(monkeypatch) -> N
         async def embed(self, texts):
             return [[0.0] * rag.EMBEDDING_DIMENSION]
 
-        async def generate(self, query, locale, chunks):
+        async def generate(self, query, locale, chunks, history=None):
             return {"answer": "Share no passcodes.", "citations": ["invented-source"]}
 
     async def retrieved(*args, **kwargs):
@@ -113,7 +113,7 @@ def test_rag_returns_only_validated_source_citations(monkeypatch) -> None:
         async def embed(self, texts):
             return [[0.0] * rag.EMBEDDING_DIMENSION]
 
-        async def generate(self, query, locale, chunks):
+        async def generate(self, query, locale, chunks, history=None):
             return {"answer": "Do not share passcodes.", "citations": [chunk_id]}
 
     async def retrieved(*args, **kwargs):

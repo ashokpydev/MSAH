@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_live_pill">ఈ ఫోన్‌లోనే</string>
+    <string name="score_out_of_100">100 లో</string>
+    <string name="home_hero_foot">ఈ ఫోన్‌లో చేసిన తనిఖీల ఆధారంగా మాత్రమే.</string>
+    <string name="action_view_all">అన్నీ చూడండి</string>
+    <string name="home_tools_title">ఏదైనా తనిఖీ చేయండి</string>
+    <string name="cd_open_incidents">సంఘటనలు: %1$s</string>
+    <string name="cd_open_account">ఖాతా</string>
+    <string name="home_assistant_body">మోసం గురించి అడగండి, లేదా తనిఖీ కోసం ఏదైనా పేస్ట్ చేయండి.</string>
+    <string name="protection_summary_eyebrow">రక్షణ విభాగాలు</string>
+    <string name="protection_nothing_flagged">తనిఖీ చేసిన విభాగాల్లో సమస్యలేవీ కనిపించలేదు</string>
+    <string name="protection_legend_attention">శ్రద్ధ అవసరం</string>
+    <string name="protection_legend_good">బాగుంది</string>
+    <string name="protection_legend_other">నిర్ణయం లేదు</string>
+    <string name="protection_split_cd">శ్రద్ధ అవసరం: %1$d. బాగుంది: %2$d. నిర్ణయం లేదు: %3$d.</string>
+    <plurals name="protection_areas_attention">
+        <item quantity="one">%d విభాగానికి శ్రద్ధ అవసరం</item>
+        <item quantity="other">%d విభాగాలకు శ్రద్ధ అవసరం</item>
+    </plurals>
+    <string name="assistant_try_asking">ఇలా అడిగి చూడండి</string>
+</resources>

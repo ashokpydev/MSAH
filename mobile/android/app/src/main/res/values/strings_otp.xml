@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="otp_title">One-time codes</string>
+    <string name="otp_supporting">Keep codes hidden until you unlock</string>
+    <string name="otp_status_title">Code privacy on this phone</string>
+    <string name="otp_status_protected">Protected</string>
+    <string name="otp_status_attention">Needs attention</string>
+    <string name="otp_status_unknown">Can\'t confirm</string>
+    <string name="otp_body_protected">Codes from new messages don\'t show on the lock screen. Lock your messaging app too (step 2), so codes appear only after your PIN or fingerprint.</string>
+    <string name="otp_body_attention">Anyone holding this phone can read codes from the lock screen without unlocking it. Follow step 1.</string>
+    <string name="otp_body_no_lock">This phone has no screen lock, so anyone holding it can read your codes. Set a PIN, pattern or password first.</string>
+    <string name="otp_body_unknown">This phone doesn\'t report its lock-screen setting. Follow the steps below, then lock the phone and check that a new message shows no text.</string>
+    <string name="otp_fact_screen_lock">Screen lock</string>
+    <string name="otp_fact_lock_screen_text">Message text on lock screen</string>
+    <string name="otp_value_on">On</string>
+    <string name="otp_value_off">Off</string>
+    <string name="otp_value_hidden">Hidden</string>
+    <string name="otp_value_shown">Shown</string>
+    <string name="otp_value_not_shown">No notifications</string>
+    <string name="otp_action_screen_lock">Set a screen lock</string>
+    <string name="otp_step1_title">1. Hide codes on the lock screen</string>
+    <string name="otp_step1_body">In lock screen or notification settings, choose to hide sensitive content (or not to show notifications). New messages then show only the app name until you unlock.</string>
+    <string name="otp_step1_action">Open lock screen settings</string>
+    <string name="otp_step2_title">2. Lock your messaging app</string>
+    <string name="otp_step2_body">Turn on your phone\'s app lock for your messaging app. In Settings, search for “app lock” or “app encryption”, then choose your messaging app. Codes then appear only after your PIN or fingerprint. Not every phone has an app lock, and this app can\'t see whether it is on.</string>
+    <string name="otp_step2_action">Open Settings</string>
+    <string name="otp_step3_title">3. Allow autofill only when you choose</string>
+    <string name="otp_step3_body">Banking and shopping apps can fill in a code from SMS for you. Android asks first: tap Allow only in the app you are signing in to. If an app or keyboard offers to copy codes automatically, leave that off unless you want it.</string>
+    <string name="otp_privacy_note">This app never reads your messages or notifications. It only checks whether your lock screen hides message text. Never read a code out to anyone. Banks never ask for it.</string>
+</resources>

@@ -7,6 +7,8 @@ import org.example.mobile.core.domain.ManualPreviewStatus
 
 @StringRes
 fun ManualPreviewCopy.stringResourceId(): Int = when (this) {
+    ManualPreviewCopy.BACKEND_UNKNOWN_TITLE -> R.string.backend_unknown_title
+    ManualPreviewCopy.BACKEND_UNKNOWN_SUMMARY -> R.string.backend_unknown_summary
     ManualPreviewCopy.EMPTY_MESSAGE -> R.string.preview_empty_message
     ManualPreviewCopy.MESSAGE_TOO_LONG -> R.string.preview_message_too_long
     ManualPreviewCopy.EMPTY_URL -> R.string.preview_empty_url

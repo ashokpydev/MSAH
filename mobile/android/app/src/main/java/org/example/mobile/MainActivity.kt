@@ -2,10 +2,14 @@ package org.example.mobile
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -15,8 +19,11 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.runtime.remember
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import org.example.mobile.core.data.LocaleContext
+import org.example.mobile.core.domain.ThemePreference
 import org.example.mobile.ui.SecurityApplicationContent
 import org.example.mobile.ui.state.SecurityAppViewModel
+import org.example.mobile.ui.state.AccountViewModel
+import org.example.mobile.ui.state.AccountViewModelFactory
 import org.example.mobile.ui.state.SecurityAppViewModelFactory
 import org.example.mobile.ui.theme.SecurityTheme
 
@@ -38,12 +45,29 @@ class MainActivity : ComponentActivity() {
             val container = (application as SecurityApplication).container
             val factory = remember(container) { SecurityAppViewModelFactory(container) }
             val appViewModel: SecurityAppViewModel = viewModel(factory = factory)
+            val accountFactory = remember(container) { AccountViewModelFactory(container) }
+            val accountViewModel: AccountViewModel = viewModel(factory = accountFactory)
             val state by appViewModel.uiState.collectAsStateWithLifecycle()
+            val darkTheme = when (state.themePreference) {
+                ThemePreference.SYSTEM -> isSystemInDarkTheme()
+                ThemePreference.LIGHT -> false
+                ThemePreference.DARK -> true
+            }
+            // System bar icons follow the app's theme choice, not only the phone's setting;
+            // otherwise a dark app theme on a light phone shows dark icons on a dark bar.
+            DisposableEffect(darkTheme) {
+                enableEdgeToEdge(
+                    statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { darkTheme },
+                    navigationBarStyle = SystemBarStyle.auto(LIGHT_SCRIM, DARK_SCRIM) { darkTheme },
+                )
+                onDispose {}
+            }
 
             SecurityTheme(state.themePreference) {
                 SecurityApplicationContent(
                     state = state,
                     viewModel = appViewModel,
+                    accountViewModel = accountViewModel,
                     sharedText = sharedText,
                     shareEvent = shareEvent,
                     onLanguageChanged = { recreate() },
@@ -71,3 +95,7 @@ class MainActivity : ComponentActivity() {
     }
 
 }
+
+// The scrims androidx.activity uses by default for three-button navigation bars.
+private val LIGHT_SCRIM = Color.argb(0xe6, 0xFF, 0xFF, 0xFF)
+private val DARK_SCRIM = Color.argb(0x80, 0x1b, 0x1b, 0x1b)

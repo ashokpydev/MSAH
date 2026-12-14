@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="otp_title">వన్-టైమ్ కోడ్‌లు</string>
+    <string name="otp_supporting">అన్‌లాక్ చేసే వరకు కోడ్‌లను దాచి ఉంచండి</string>
+    <string name="otp_status_title">ఈ ఫోన్‌లో కోడ్ గోప్యత</string>
+    <string name="otp_status_protected">రక్షితం</string>
+    <string name="otp_status_attention">శ్రద్ధ అవసరం</string>
+    <string name="otp_status_unknown">నిర్ధారించలేము</string>
+    <string name="otp_body_protected">కొత్త మెసేజ్‌లలోని కోడ్‌లు లాక్ స్క్రీన్‌పై కనిపించవు. మీ మెసేజింగ్ యాప్‌ను కూడా లాక్ చేయండి (దశ 2), అప్పుడు మీ PIN లేదా వేలిముద్ర తర్వాతే కోడ్‌లు కనిపిస్తాయి.</string>
+    <string name="otp_body_attention">ఈ ఫోన్ చేతిలో ఉన్న ఎవరైనా అన్‌లాక్ చేయకుండానే లాక్ స్క్రీన్ నుండి కోడ్‌లను చదవగలరు. దశ 1ని పాటించండి.</string>
+    <string name="otp_body_no_lock">ఈ ఫోన్‌కు స్క్రీన్ లాక్ లేదు, కాబట్టి ఫోన్ చేతిలో ఉన్న ఎవరైనా మీ కోడ్‌లను చదవగలరు. ముందుగా PIN, ప్యాటర్న్ లేదా పాస్‌వర్డ్ సెట్ చేయండి.</string>
+    <string name="otp_body_unknown">ఈ ఫోన్ తన లాక్ స్క్రీన్ సెట్టింగ్‌ను తెలియజేయదు. కింది దశలను పాటించి, ఫోన్‌ను లాక్ చేసి కొత్త మెసేజ్‌లో టెక్స్ట్ కనిపించడం లేదని చూసుకోండి.</string>
+    <string name="otp_fact_screen_lock">స్క్రీన్ లాక్</string>
+    <string name="otp_fact_lock_screen_text">లాక్ స్క్రీన్‌పై మెసేజ్ టెక్స్ట్</string>
+    <string name="otp_value_on">ఆన్</string>
+    <string name="otp_value_off">ఆఫ్</string>
+    <string name="otp_value_hidden">దాచబడింది</string>
+    <string name="otp_value_shown">కనిపిస్తుంది</string>
+    <string name="otp_value_not_shown">నోటిఫికేషన్‌లు లేవు</string>
+    <string name="otp_action_screen_lock">స్క్రీన్ లాక్ సెట్ చేయండి</string>
+    <string name="otp_step1_title">1. లాక్ స్క్రీన్‌పై కోడ్‌లను దాచండి</string>
+    <string name="otp_step1_body">లాక్ స్క్రీన్ లేదా నోటిఫికేషన్ సెట్టింగ్‌లలో సున్నితమైన కంటెంట్‌ను దాచే (లేదా నోటిఫికేషన్‌లు చూపని) ఎంపికను ఎంచుకోండి. అప్పుడు అన్‌లాక్ చేసే వరకు కొత్త మెసేజ్‌లకు యాప్ పేరు మాత్రమే కనిపిస్తుంది.</string>
+    <string name="otp_step1_action">లాక్ స్క్రీన్ సెట్టింగ్‌లు తెరవండి</string>
+    <string name="otp_step2_title">2. మీ మెసేజింగ్ యాప్‌ను లాక్ చేయండి</string>
+    <string name="otp_step2_body">మీ మెసేజింగ్ యాప్ కోసం ఫోన్‌లోని యాప్ లాక్‌ను ఆన్ చేయండి. సెట్టింగ్‌లలో “app lock” లేదా “app encryption” అని వెతికి, మీ మెసేజింగ్ యాప్‌ను ఎంచుకోండి. అప్పుడు మీ PIN లేదా వేలిముద్ర తర్వాతే కోడ్‌లు కనిపిస్తాయి. ప్రతి ఫోన్‌లో యాప్ లాక్ ఉండదు, అది ఆన్‌లో ఉందో లేదో ఈ యాప్ చూడలేదు.</string>
+    <string name="otp_step2_action">సెట్టింగ్‌లు తెరవండి</string>
+    <string name="otp_step3_title">3. మీరు ఎంచుకున్నప్పుడు మాత్రమే ఆటోఫిల్</string>
+    <string name="otp_step3_body">బ్యాంకింగ్, షాపింగ్ యాప్‌లు SMS నుండి కోడ్‌ను మీ కోసం నింపగలవు. Android ముందుగా అడుగుతుంది: మీరు సైన్ ఇన్ చేస్తున్న యాప్‌లో మాత్రమే అనుమతించు నొక్కండి. ఏదైనా యాప్ లేదా కీబోర్డ్ కోడ్‌లను ఆటోమేటిక్‌గా కాపీ చేస్తానంటే, మీకు అవసరం లేకపోతే దాన్ని ఆఫ్‌లోనే ఉంచండి.</string>
+    <string name="otp_privacy_note">ఈ యాప్ మీ మెసేజ్‌లను లేదా నోటిఫికేషన్‌లను ఎప్పుడూ చదవదు. మీ లాక్ స్క్రీన్ మెసేజ్ టెక్స్ట్‌ను దాస్తుందో లేదో మాత్రమే చూస్తుంది. కోడ్‌ను ఎవరికీ చెప్పకండి. బ్యాంకులు ఎప్పుడూ అడగవు.</string>
+</resources>

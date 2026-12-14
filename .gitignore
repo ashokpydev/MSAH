@@ -235,3 +235,6 @@ configuration/.env.credentials
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Development LAN gateway CA exported for Android debug builds (machine-specific)
+mobile/android/dev-ca/

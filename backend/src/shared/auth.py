@@ -63,6 +63,8 @@ def encode_access_token(user_id: UUID, expires_minutes: int = 15) -> str:
 
 
 def decode_access_token(token: str) -> UUID | None:
+    if not isinstance(token, str) or not token or len(token) > 4096:
+        return None
     try:
         encoded, signature_text = token.rsplit(".", 1)
         expected = hmac.new(
@@ -75,7 +77,12 @@ def decode_access_token(token: str) -> UUID | None:
             return None
         padding = "=" * (-len(encoded) % 4)
         payload = json.loads(base64.urlsafe_b64decode(encoded + padding))
-        if payload.get("type") != "access" or payload["exp"] < int(time.time()):
+        if not isinstance(payload, dict) or payload.get("type") != "access":
+            return None
+        expires_at = payload.get("exp")
+        if type(expires_at) is not int or expires_at <= int(time.time()):
+            return None
+        if not isinstance(payload.get("sub"), str):
             return None
         return UUID(payload["sub"])
     except (KeyError, ValueError, json.JSONDecodeError, base64.binascii.Error):

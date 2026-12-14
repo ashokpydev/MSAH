@@ -1,0 +1,25 @@
+# Home-network (LAN) development gateway. Used only with docker-compose.lan.yml.
+# - :8080 stays as the loopback listener (emulator via 10.0.2.2, USB via adb reverse).
+# - https://{$LAN_HOST}:8443 serves the same routes over TLS to phones on the same Wi-Fi.
+#   Caddy's own local CA issues the certificate (an IP-address certificate). Its root is
+#   kept in the gateway-pki volume and trusted only by Android debug builds, only for
+#   LAN_HOST. Nothing here is reachable from the internet unless a router forwards it.
+{
+	admin off
+	persist_config off
+	auto_https disable_redirects
+	local_certs
+	skip_install_trust
+	default_sni {$LAN_HOST}
+}
+
+import /etc/caddy/routes.caddy
+
+:8080 {
+	import api_routes
+}
+
+https://{$LAN_HOST}:8443 {
+	tls internal
+	import api_routes
+}

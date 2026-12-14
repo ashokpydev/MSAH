@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_live_pill">On this phone</string>
+    <string name="score_out_of_100">out of 100</string>
+    <string name="home_hero_foot">Based only on checks run on this phone.</string>
+    <string name="action_view_all">View all</string>
+    <string name="home_tools_title">Check something</string>
+    <string name="cd_open_incidents">Incidents: %1$s</string>
+    <string name="cd_open_account">Account</string>
+    <string name="home_assistant_body">Ask about a scam, or paste something to check.</string>
+    <string name="protection_summary_eyebrow">Protection areas</string>
+    <string name="protection_nothing_flagged">Nothing flagged in the checked areas</string>
+    <string name="protection_legend_attention">Need attention</string>
+    <string name="protection_legend_good">Good</string>
+    <string name="protection_legend_other">No verdict</string>
+    <string name="protection_split_cd">Need attention: %1$d. Good: %2$d. No verdict: %3$d.</string>
+    <plurals name="protection_areas_attention">
+        <item quantity="one">%d area needs attention</item>
+        <item quantity="other">%d areas need attention</item>
+    </plurals>
+    <string name="assistant_try_asking">Try asking</string>
+</resources>

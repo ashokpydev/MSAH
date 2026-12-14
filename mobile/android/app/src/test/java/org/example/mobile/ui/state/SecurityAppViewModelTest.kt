@@ -1,99 +1,197 @@
 package org.example.mobile.ui.state
 
-import org.example.mobile.core.domain.DeviceSecuritySnapshot
+import org.example.mobile.core.domain.CallProtectionStore
+import org.example.mobile.core.domain.IncidentStore
 import org.example.mobile.core.domain.LanguagePreference
-import org.example.mobile.core.domain.LocalPreviewAnalyzer
-import org.example.mobile.core.domain.ManualPreview
-import org.example.mobile.core.domain.NetworkSecuritySnapshot
 import org.example.mobile.core.domain.NetworkType
 import org.example.mobile.core.domain.SecurityRepository
 import org.example.mobile.core.domain.SettingsRepository
 import org.example.mobile.core.domain.ThemePreference
+import org.example.mobile.core.domain.call.CallSettings
+import org.example.mobile.core.domain.call.NumberEntry
+import org.example.mobile.core.domain.call.ReportCategory
+import org.example.mobile.core.domain.call.ScreeningEvent
+import org.example.mobile.core.domain.incident.Incident
+import org.example.mobile.core.domain.incident.IncidentStatus
+import org.example.mobile.core.domain.incident.IncidentType
+import org.example.mobile.core.domain.incident.RecoveryStep
+import org.example.mobile.core.domain.posture.AppFacts
+import org.example.mobile.core.domain.posture.DeviceFacts
+import org.example.mobile.core.domain.posture.NetworkFacts
+import org.example.mobile.core.domain.posture.WifiSecurity
+import org.example.mobile.core.domain.risk.ContentKind
+import org.example.mobile.core.domain.risk.RiskLevel
+import org.example.mobile.core.domain.risk.ThreatRules
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SecurityAppViewModelTest {
     @Test
-    fun sharedUrlIsBoundedAndRoutesToUnknownReputationPreview() {
+    fun sharedUrlRoutesToUrlModeAndUnknownResult() {
         val viewModel = createViewModel()
-
         viewModel.acceptSharedText("https://example.com")
-        val beforeAnalysis = viewModel.uiState.value.manualCheck
-        assertEquals(ManualCheckMode.URL, beforeAnalysis.mode)
-        assertEquals("https://example.com", beforeAnalysis.currentInput)
+        assertEquals(ManualCheckMode.URL, viewModel.uiState.value.manualCheck.mode)
 
-        viewModel.analyzeManualInput()
+        assertTrue(viewModel.analyzeManualInput())
 
-        assertTrue(viewModel.uiState.value.manualCheck.resultIsUnknown)
+        val state = viewModel.uiState.value
+        assertEquals(RiskLevel.UNKNOWN, state.result?.level)
+        assertTrue(state.manualResultIsUnknown)
+        assertEquals(ContentKind.URL, state.recent.first().kind)
     }
 
     @Test
-    fun longSharedMessageIsTrimmedAndExplicitlyMarked() {
+    fun sharedUpiLinkRoutesToUpiMode() {
         val viewModel = createViewModel()
-        val text = "x".repeat(LocalPreviewAnalyzer.MAX_MESSAGE_LENGTH + 10)
+        viewModel.acceptSharedText("upi://pay?pa=shop@okaxis")
+        assertEquals(ManualCheckMode.UPI, viewModel.uiState.value.manualCheck.mode)
+    }
 
-        viewModel.acceptSharedText(text)
-
+    @Test
+    fun longSharedMessageIsTrimmedAndMarked() {
+        val viewModel = createViewModel()
+        viewModel.acceptSharedText("x ".repeat(ThreatRules.MAX_MESSAGE_LENGTH))
         val state = viewModel.uiState.value.manualCheck
-        assertEquals(LocalPreviewAnalyzer.MAX_MESSAGE_LENGTH, state.message.length)
+        assertEquals(ThreatRules.MAX_MESSAGE_LENGTH, state.message.length)
         assertTrue(state.inputWasTrimmed)
     }
 
     @Test
-    fun analysisOnlyRunsWhenInputExistsAndClearRemovesResult() {
+    fun analysisNeedsInputAndRecentChecksAreBounded() {
         val viewModel = createViewModel()
-
-        viewModel.analyzeManualInput()
-        assertFalse(viewModel.uiState.value.manualCheck.canAnalyze)
-
-        viewModel.updateMessage("urgent verify your OTP")
-        viewModel.analyzeManualInput()
-        assertTrue(viewModel.uiState.value.manualCheck.result != null)
-
+        assertFalse(viewModel.analyzeManualInput())
+        repeat(7) {
+            viewModel.updateInput("urgent verify your OTP $it")
+            viewModel.analyzeManualInput()
+        }
+        assertEquals(5, viewModel.uiState.value.recent.size)
         viewModel.clearManualInput()
         assertEquals("", viewModel.uiState.value.manualCheck.currentInput)
-        assertEquals(null, viewModel.uiState.value.manualCheck.result)
     }
 
     @Test
-    fun preferencesAndDeviceCheckUseInjectedRepositories() {
-        val settings = FakeSettingsRepository()
-        val viewModel = SecurityAppViewModel(FakeSecurityRepository(), settings)
+    fun qrPayloadProducesConfirmableResult() {
+        val viewModel = createViewModel()
+        viewModel.analyzeQr("upi://pay?pa=shop@okaxis&am=10")
+        val result = viewModel.uiState.value.result
+        assertEquals(ContentKind.QR_UPI, result?.kind)
+        assertTrue(result!!.requiresConfirmation)
+    }
 
+    @Test
+    fun postureIsReadFromInjectedRepositoryOnStart() {
+        val viewModel = createViewModel()
+        val state = viewModel.uiState.value
+        assertEquals(RiskLevel.LOW, state.devicePosture?.level)
+        assertEquals(NetworkType.WIFI, state.network?.type)
+        assertEquals(RiskLevel.LOW, state.networkPosture?.level)
+    }
+
+    @Test
+    fun preferencesUseInjectedRepository() {
+        val settings = FakeSettingsRepository()
+        val viewModel = createViewModel(settings = settings)
         viewModel.setThemePreference(ThemePreference.DARK)
         viewModel.setLanguagePreference(LanguagePreference.TELUGU)
         viewModel.completeOnboarding()
-        viewModel.runAvailableDeviceCheck()
-
         val state = viewModel.uiState.value
         assertEquals(ThemePreference.DARK, state.themePreference)
         assertEquals(LanguagePreference.TELUGU, state.languagePreference)
         assertTrue(state.onboardingComplete)
-        assertEquals("Android test", state.deviceStatus?.androidRelease)
-        assertEquals(NetworkType.WIFI, state.networkStatus?.networkType)
+        assertEquals(ThemePreference.DARK, settings.loadThemePreference())
     }
 
-    private fun createViewModel(): SecurityAppViewModel =
-        SecurityAppViewModel(FakeSecurityRepository(), FakeSettingsRepository())
+    @Test
+    fun offlineModeIsSavedAndRestored() {
+        val settings = FakeSettingsRepository()
+        val viewModel = createViewModel(settings = settings)
+        assertFalse(viewModel.uiState.value.offlineMode)
+        viewModel.setOfflineMode(true)
+        assertTrue(viewModel.uiState.value.offlineMode)
+        assertTrue(settings.isOfflineMode())
+        assertTrue(createViewModel(settings = settings).uiState.value.offlineMode)
+    }
+
+    @Test
+    fun invalidNumberIsRejectedAndValidOneNormalised() {
+        val store = FakeCallStore()
+        val viewModel = createViewModel(callStore = store)
+        assertFalse(viewModel.blockNumber("12"))
+        assertTrue(viewModel.uiState.value.call.inputError)
+        assertTrue(viewModel.blockNumber("+91 98765 43210"))
+        assertEquals(listOf("9876543210"), viewModel.uiState.value.call.blocked.map { it.key })
+        assertFalse(viewModel.uiState.value.call.inputError)
+        assertTrue(viewModel.reportNumber("9876543210", ReportCategory.FRAUD))
+        assertEquals(1, viewModel.uiState.value.call.reportCount)
+    }
+
+    @Test
+    fun recoveryChecklistMovesIncidentThroughStatuses() {
+        val viewModel = createViewModel()
+        val incident = viewModel.createIncident(IncidentType.SCAM_CONTACT, "")
+        assertEquals(IncidentStatus.OPEN, viewModel.uiState.value.incidents.single().status)
+        viewModel.toggleRecoveryStep(incident.id, RecoveryStep.STOP_CONTACT)
+        assertEquals(IncidentStatus.IN_PROGRESS, viewModel.uiState.value.incidents.single().status)
+        viewModel.setIncidentResolved(incident.id, true)
+        assertEquals(IncidentStatus.RESOLVED, viewModel.uiState.value.incidents.single().status)
+        viewModel.deleteIncident(incident.id)
+        assertTrue(viewModel.uiState.value.incidents.isEmpty())
+    }
+
+    @Test
+    fun chatKeepsOnlyRedactedUserText() {
+        val viewModel = createViewModel()
+        viewModel.sendChat("My OTP: 482913 was asked by bank customer care")
+        val chat = viewModel.uiState.value.chat
+        assertEquals(2, chat.size)
+        assertFalse(chat.first().text.contains("482913"))
+        assertNotNull(chat.last().reply)
+    }
+
+    @Test
+    fun deleteLocalDataClearsStoresAndSessionState() {
+        val callStore = FakeCallStore()
+        val viewModel = createViewModel(callStore = callStore)
+        viewModel.blockNumber("9876543210")
+        viewModel.createIncident(IncidentType.OTHER, "")
+        viewModel.sendChat("hello")
+        viewModel.analyzeQr("hello")
+
+        viewModel.deleteLocalData()
+
+        val state = viewModel.uiState.value
+        assertTrue(state.call.blocked.isEmpty())
+        assertTrue(state.incidents.isEmpty())
+        assertTrue(state.chat.isEmpty())
+        assertTrue(state.recent.isEmpty())
+        assertEquals(null, state.result)
+    }
+
+    private fun createViewModel(
+        settings: SettingsRepository = FakeSettingsRepository(),
+        callStore: CallProtectionStore = FakeCallStore(),
+        incidentStore: IncidentStore = FakeIncidentStore(),
+    ) = SecurityAppViewModel(FakeSecurityRepository(), settings, callStore, incidentStore)
 
     private class FakeSecurityRepository : SecurityRepository {
-        override fun analyzeMessage(text: String): ManualPreview =
-            LocalPreviewAnalyzer.analyzeMessage(text)
-
-        override fun analyzeUrl(url: String): ManualPreview =
-            LocalPreviewAnalyzer.analyzeUrl(url)
-
-        override fun readDeviceStatus() = DeviceSecuritySnapshot(
+        override fun readDeviceFacts() = DeviceFacts(
             androidRelease = "Android test",
-            apiLevel = 37,
-            securityPatch = "2026-12-01",
+            apiLevel = 36,
+            securityPatch = java.time.LocalDate.now().minusDays(20).toString(),
             screenLockEnabled = true,
+            rootIndicators = false,
+            emulatorIndicators = false,
+            developerOptionsEnabled = false,
+            usbDebuggingEnabled = false,
         )
 
-        override fun readNetworkStatus() =
-            NetworkSecuritySnapshot(NetworkType.WIFI, vpnActive = false)
+        override fun readNetworkFacts() =
+            NetworkFacts(NetworkType.WIFI, WifiSecurity.WPA2_OR_BETTER, vpnActive = false, validated = true)
+
+        override fun listApps(): List<AppFacts> = emptyList()
     }
 
     private class FakeSettingsRepository : SettingsRepository {
@@ -102,21 +200,60 @@ class SecurityAppViewModelTest {
         private var onboardingComplete = false
 
         override fun loadThemePreference(): ThemePreference = theme
-
         override fun loadLanguagePreference(): LanguagePreference = language
-
         override fun isOnboardingComplete(): Boolean = onboardingComplete
+        override fun saveThemePreference(value: ThemePreference) { theme = value }
+        override fun saveLanguagePreference(value: LanguagePreference) { language = value }
+        override fun markOnboardingComplete() { onboardingComplete = true }
+        var offline = false
+        override fun isOfflineMode(): Boolean = offline
+        override fun saveOfflineMode(enabled: Boolean) { offline = enabled }
+    }
 
-        override fun saveThemePreference(value: ThemePreference) {
-            theme = value
-        }
+    private class FakeCallStore : CallProtectionStore {
+        private var settings = CallSettings()
+        private val blocked = linkedMapOf<String, NumberEntry>()
+        private val allowed = linkedMapOf<String, NumberEntry>()
+        private val history = mutableListOf<ScreeningEvent>()
+        private var reports = 0
 
-        override fun saveLanguagePreference(value: LanguagePreference) {
-            language = value
+        override fun settings() = settings
+        override fun saveSettings(value: CallSettings) { settings = value }
+        override fun blocked() = blocked.values.toList()
+        override fun allowed() = allowed.values.toList()
+        override fun block(key: String, label: String) {
+            allowed.remove(key)
+            blocked[key] = NumberEntry(key, label, 0L)
         }
+        override fun allow(key: String, label: String) {
+            blocked.remove(key)
+            allowed[key] = NumberEntry(key, label, 0L)
+        }
+        override fun remove(key: String) {
+            blocked.remove(key)
+            allowed.remove(key)
+        }
+        override fun history() = history.toList()
+        override fun clearHistory() = history.clear()
+        override fun report(key: String, category: ReportCategory) { reports += 1 }
+        override fun reportCount() = reports
+        override fun clearAll() {
+            blocked.clear(); allowed.clear(); history.clear(); reports = 0; settings = CallSettings()
+        }
+    }
 
-        override fun markOnboardingComplete() {
-            onboardingComplete = true
+    private class FakeIncidentStore : IncidentStore {
+        private val items = linkedMapOf<String, Incident>()
+        private var next = 0
+
+        override fun list() = items.values.toList()
+        override fun create(type: IncidentType, note: String): Incident {
+            val incident = Incident((next++).toString(), type, note, 0L, IncidentStatus.OPEN, emptySet())
+            items[incident.id] = incident
+            return incident
         }
+        override fun update(incident: Incident) { items[incident.id] = incident }
+        override fun delete(id: String) { items.remove(id) }
+        override fun clearAll() = items.clear()
     }
 }

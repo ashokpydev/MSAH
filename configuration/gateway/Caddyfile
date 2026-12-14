@@ -1,0 +1,15 @@
+# Development edge gateway: the local stand-in for the proposed AWS WAF + public ALB.
+# It is the only published entry point; core-api and every data service stay on the
+# internal Compose network. TLS is off locally (the Android debug build allows cleartext
+# to the emulator host only). Production terminates TLS at the load balancer.
+{
+	admin off
+	auto_https off
+	persist_config off
+}
+
+import /etc/caddy/routes.caddy
+
+:8080 {
+	import api_routes
+}

@@ -6,12 +6,21 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from shared.persistence_errors import PersistenceUnavailable
 from shared.request_ids import request_id_for
 
 logger = logging.getLogger(__name__)
 
 
 def install_error_handlers(app: FastAPI) -> None:
+    @app.exception_handler(PersistenceUnavailable)
+    async def handle_persistence_error(
+        request: Request, exc: PersistenceUnavailable
+    ) -> JSONResponse:
+        return _error_response(
+            request, 503, "STORAGE_UNAVAILABLE", "The service is temporarily unavailable."
+        )
+
     @app.exception_handler(StarletteHTTPException)
     async def handle_http_error(request: Request, exc: StarletteHTTPException) -> JSONResponse:
         messages = {

@@ -1,0 +1,23 @@
+# Overlay: serve the development API to phones on the same home Wi-Fi over HTTPS.
+#   $env:LAN_HOST = "<this computer's Wi-Fi IPv4>"   (scripts/lan-gateway.ps1 does this)
+#   docker compose -f docker-compose.yml -f docker-compose.lan.yml up -d
+# Development only: sign-in still uses the fixed development code. Never forward this port
+# on the router or use it on a shared/public network.
+services:
+  gateway:
+    command: ["caddy", "run", "--config", "/etc/caddy/Caddyfile.lan", "--adapter", "caddyfile"]
+    environment:
+      LAN_HOST: ${LAN_HOST:?Set LAN_HOST to this computer's Wi-Fi IPv4 address}
+    volumes:
+      - ./configuration/gateway/Caddyfile.lan:/etc/caddy/Caddyfile.lan:ro
+      - ./configuration/gateway/routes.caddy:/etc/caddy/routes.caddy:ro
+      # Persistent local CA, so phones keep trusting the same root across restarts.
+      - gateway-pki:/data
+    tmpfs: !override
+      - /config
+    ports:
+      # Bound to the Wi-Fi address only, not every interface.
+      - "${LAN_HOST}:${LAN_HTTPS_PORT:-8443}:8443"
+
+volumes:
+  gateway-pki:

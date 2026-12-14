@@ -1,6 +1,7 @@
 package org.example.mobile.core.data
 
 import android.content.Context
+import androidx.core.content.edit
 import org.example.mobile.core.domain.LanguagePreference
 import org.example.mobile.core.domain.SettingsRepository
 import org.example.mobile.core.domain.ThemePreference
@@ -36,10 +37,18 @@ class AndroidSettingsRepository(context: Context) : SettingsRepository {
         preferences.edit().putBoolean(KEY_ONBOARDING_COMPLETE, true).apply()
     }
 
+    override fun isOfflineMode(): Boolean =
+        preferences.getBoolean(KEY_OFFLINE_MODE, false)
+
+    override fun saveOfflineMode(enabled: Boolean) {
+        preferences.edit { putBoolean(KEY_OFFLINE_MODE, enabled) }
+    }
+
     companion object {
         const val PREFERENCES_NAME = "mobile_ui_preferences"
         const val KEY_THEME = "theme"
         const val KEY_LANGUAGE = "language"
         const val KEY_ONBOARDING_COMPLETE = "onboarding_complete"
+        const val KEY_OFFLINE_MODE = "offline_mode"
     }
 }

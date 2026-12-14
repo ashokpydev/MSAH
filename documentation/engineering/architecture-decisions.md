@@ -16,6 +16,8 @@
 | ADR-08 | Do not enable third-party threat feeds, LLM providers, analytics, cloud resources, uploads, or user identity flows. | User requires no unauthorized integrations or real credentials; upstream source licensing and privacy review are unresolved. |
 | ADR-09 | Use fixture-only threat intelligence and empty knowledge retrieval mocks. | Makes interfaces testable without fabricating external reputation or reference results. |
 | ADR-10 | Record correlation IDs and metadata-only structured logs; return generic errors. | Reduces accidental disclosure in logs/error responses; this is not a complete observability/security audit. |
+| ADR-11 (2026-12-07) | Development uses open-source, protocol-compatible stand-ins for the proposed AWS services: Caddy for WAF/ALB, Valkey for ElastiCache, SeaweedFS behind the S3 API for S3, Celery on Valkey for SQS, `.env` for Secrets Manager. Production switches by configuration. | Requested by the project owner on 2026-12-07. Code depends on HTTP, the Redis protocol and the S3 API, not on vendor SDK features. This narrows ADR-08 for local infrastructure only; no hosted cloud resources are created. See `local-cloud-alternatives.md`. |
+| ADR-12 (2026-12-07) | Android debug builds may sign in to the local development server (fixed development code, accounts stored only in local PostgreSQL). Release builds have no backend URL, so sign-in is unavailable. | Requested on 2026-12-07 to exercise the UI with users. Narrows ADR-08 for development only. Production identity and OTP delivery remain approval-gated. Refresh tokens are stored Keystore-encrypted, access tokens only in memory. |
 
 ## Assumptions and open decisions
 

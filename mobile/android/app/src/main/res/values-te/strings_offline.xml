@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="offline_mode_title">ఆఫ్‌లైన్ మోడ్</string>
+    <string name="offline_mode_body">ఈ ఫోన్‌లోనే పనిచేసే ఫీచర్లను మాత్రమే వాడండి. యాప్ తన సర్వర్‌ను సంప్రదించదు, ఏదీ ఆన్‌లైన్‌లో నిల్వ చేయదు.</string>
+    <string name="offline_mode_on">ఆఫ్‌లైన్ మోడ్ ఆన్‌లో ఉంది</string>
+    <string name="offline_mode_turn_off">ఆఫ్‌లైన్ మోడ్‌ను ఆఫ్ చేయండి</string>
+    <string name="offline_mode_manage">సెట్టింగ్స్‌లో మార్చండి</string>
+    <string name="home_offline_mode_body">తనిఖీలు, పరికర సమీక్ష, కాల్ రక్షణ, సంఘటనలు, సహాయకుడు అన్నీ ఈ ఫోన్‌లోనే పనిచేస్తాయి. ఖాతా సైన్ ఇన్ నిలిపివేయబడింది.</string>
+    <string name="account_offline_mode_body">ఖాతా సైన్ ఇన్‌కు ఇంటర్నెట్ అవసరం, కాబట్టి అది నిలిపివేయబడింది. మీరు సైన్ ఇన్ చేసి ఉంటే, అది ఈ ఫోన్‌లో సేవ్ అయి ఉంటుంది, ఆఫ్‌లైన్ మోడ్ ఆఫ్ చేసినప్పుడు తిరిగి ప్రారంభమవుతుంది.</string>
+    <string name="settings_account_server_paused">ఖాతాలు: ఆఫ్‌లైన్ మోడ్ వల్ల నిలిపివేయబడ్డాయి</string>
+    <string name="settings_account_server_paused_body">ఆఫ్‌లైన్ మోడ్ ఆన్‌లో ఉన్నప్పుడు ఖాతా అభ్యర్థనలు ఏవీ పంపబడవు.</string>
+    <string name="offline_only_build_body">యాప్ యొక్క ఈ వెర్షన్ ఆఫ్‌లైన్‌లో మాత్రమే పనిచేస్తుంది. దీనికి ఇంటర్నెట్ అనుమతి లేదు, కాబట్టి ఏదీ పంపకుండా Android అడ్డుకుంటుంది.</string>
+    <string name="home_offline_build_body">ఈ వెర్షన్ ఆఫ్‌లైన్‌లో మాత్రమే పనిచేస్తుంది. తనిఖీలు, పరికర సమీక్ష, కాల్ రక్షణ, సంఘటనలు, సహాయకుడు అన్నీ ఈ ఫోన్‌లోనే నడుస్తాయి.</string>
+    <string name="account_offline_build_body">యాప్ యొక్క ఈ వెర్షన్‌కు ఇంటర్నెట్ యాక్సెస్ లేదు, కాబట్టి ఖాతాలు లేవు. సైన్ ఇన్ చేయాలంటే ఆన్‌లైన్ వెర్షన్‌ను వాడండి.</string>
+    <string name="settings_account_server_offline_build">ఖాతాలు: ఆఫ్‌లైన్ వెర్షన్‌లో లేవు</string>
+    <string name="settings_account_server_offline_build_body">ఈ వెర్షన్ ఏ సర్వర్‌కూ కనెక్ట్ కాలేదు.</string>
+</resources>

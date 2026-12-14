@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_greeting_morning">Good morning</string>
+    <string name="home_greeting_afternoon">Good afternoon</string>
+    <string name="home_greeting_evening">Good evening</string>
+    <string name="home_hero_low">Your phone looks secure</string>
+    <string name="home_hero_moderate">A few settings to tighten</string>
+    <string name="home_hero_high">Your phone needs attention</string>
+    <string name="home_hero_unknown">Let\'s check your phone</string>
+    <string name="home_stat_checks">Recent checks</string>
+    <string name="home_stat_calls">Call protection</string>
+    <string name="home_stat_incidents">Open incidents</string>
+    <string name="home_actions_subtitle">Checked on this phone. Nothing is sent.</string>
+    <string name="home_tips_title">Stay one step ahead</string>
+    <string name="home_tips_subtitle">Swipe for the scams to watch out for</string>
+    <string name="tip_otp_title">Banks never ask for your OTP</string>
+    <string name="tip_otp_body">No bank, wallet or government office asks you to share an OTP, PIN or CVV. Anyone who asks is a scammer.</string>
+    <string name="tip_upi_title">No PIN is needed to receive money</string>
+    <string name="tip_upi_body">If someone asks you to scan a QR code or enter your UPI PIN to receive money, stop. A PIN is only for paying.</string>
+    <string name="tip_link_title">Check links before you tap</string>
+    <string name="tip_link_body">Scam links copy real names with small changes, like extra letters or odd endings. Check them here first.</string>
+    <string name="tip_arrest_title">There is no \"digital arrest\"</string>
+    <string name="tip_arrest_body">Police and courts don\'t arrest people on video calls or ask for money to close a case. Hang up, and call 1930 if you paid.</string>
+    <string name="tip_apk_title">Don\'t install apps sent on chat</string>
+    <string name="tip_apk_body">APK files and screen-sharing apps sent by strangers can let them control your phone. Install apps only from the Play Store.</string>
+</resources>

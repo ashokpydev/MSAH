@@ -54,6 +54,8 @@ class Investigation:
     result_json: dict
     created_at: datetime
     expires_at: datetime
+    redacted_input: str = ""
+    locale: str = "en-IN"
 
 
 @dataclass
@@ -80,11 +82,15 @@ class MemoryStore:
         self.notifications: list[dict] = []
         self.refresh_tokens: dict[str, UUID] = {}
         self.challenges: dict[UUID, tuple[str, str | None, str | None, str]] = {}
+        # Issue time and failed attempts per challenge; absent means fresh with no failures.
+        self.challenge_meta: dict[UUID, tuple[datetime, int]] = {}
         self.family_groups: dict[UUID, dict] = {}
         self.entitlements: dict[UUID, dict] = {}
         self.app_scan_results: list[dict] = []
         self.device_scan_results: list[dict] = []
         self.network_results: list[dict] = []
+        # Development-only fallback for chat history when PostgreSQL is unavailable.
+        self.chat_sessions: dict[UUID, dict] = {}
 
     def create_user(
         self,
@@ -114,7 +120,7 @@ class MemoryStore:
         with self.lock:
             for user in self.users.values():
                 if user.email == normalized or user.phone == identifier:
-                    if verify_password(password, user.password_hash):
+                    if user.status == "active" and verify_password(password, user.password_hash):
                         return user
         return None
 

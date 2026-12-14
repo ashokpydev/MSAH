@@ -12,4 +12,9 @@ interface SettingsRepository {
     fun saveLanguagePreference(value: LanguagePreference)
 
     fun markOnboardingComplete()
+
+    /** True when the user chose to keep the app off the network (no server, no online storage). */
+    fun isOfflineMode(): Boolean
+
+    fun saveOfflineMode(enabled: Boolean)
 }

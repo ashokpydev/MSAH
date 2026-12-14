@@ -1,0 +1,398 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Protection features (risk results, scanning, calls, posture, incidents, assistant). -->
+<resources>
+    <!-- Common actions -->
+    <string name="action_allow">Allow</string>
+    <string name="action_allow_camera">Allow camera</string>
+    <string name="action_block">Block</string>
+    <string name="action_call">Call</string>
+    <string name="action_call_1930">Call 1930</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_check_another">Check another</string>
+    <string name="action_check_something">Check something</string>
+    <string name="action_clear_history">Clear history</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_delete_local_data">Delete data stored on this device</string>
+    <string name="action_dont_open">Don\'t open</string>
+    <string name="action_enable_screening">Turn on call screening</string>
+    <string name="action_manage_permissions">Permissions</string>
+    <string name="action_mark_resolved">Mark resolved</string>
+    <string name="action_open">Open</string>
+    <string name="action_open_anyway">Open anyway</string>
+    <string name="action_open_link">Open link…</string>
+    <string name="action_open_payment_app">Open in payment app…</string>
+    <string name="action_open_portal">Report online</string>
+    <string name="action_open_settings">Open settings</string>
+    <string name="action_recheck">Check again</string>
+    <string name="action_reopen">Reopen</string>
+    <string name="action_report_number">Report number</string>
+    <string name="action_review_device">Review device</string>
+    <string name="action_share_warning">Share</string>
+    <string name="action_start_recovery">Start recovery steps</string>
+    <string name="action_uninstall">Uninstall</string>
+    <string name="action_view_details">View full details</string>
+    <string name="action_wifi_settings">Open Wi-Fi settings</string>
+    <string name="cd_delete_incident">Delete incident</string>
+    <string name="cd_remove_number">Remove number</string>
+    <string name="cd_share_incident">Share incident summary</string>
+
+    <!-- States -->
+    <string name="protection_on">On</string>
+    <string name="protection_off">Off</string>
+    <string name="state_not_scanned">Not scanned</string>
+    <string name="state_reviewed">Reviewed</string>
+    <string name="state_none_open">None open</string>
+
+    <!-- Risk levels -->
+    <string name="risk_unknown">Unknown</string>
+    <string name="risk_low">Low risk</string>
+    <string name="risk_moderate">Moderate risk</string>
+    <string name="risk_high">High risk</string>
+    <string name="risk_critical">Critical risk</string>
+    <string name="risk_desc_unknown">Not enough evidence to judge. Unknown does not mean safe.</string>
+    <string name="risk_desc_low">No warning signs were found by the checks that ran. Stay alert.</string>
+    <string name="risk_desc_moderate">Some warning signs were found. Verify before you act.</string>
+    <string name="risk_desc_high">Strong warning signs. Do not open, pay or share anything.</string>
+    <string name="risk_desc_critical">This matches known fraud patterns. Stop and do not continue.</string>
+    <string name="risk_score_caption">risk</string>
+
+    <!-- Findings -->
+    <string name="finding_urgency">Creates urgency or pressure to act fast</string>
+    <string name="finding_credential_request">Asks for an OTP, PIN, password or card details</string>
+    <string name="finding_financial_language">Talks about payments, refunds or bank accounts</string>
+    <string name="finding_job_lottery">Promises a prize, lottery or easy job income</string>
+    <string name="finding_digital_arrest">Threatens arrest or legal action (\"digital arrest\" scam)</string>
+    <string name="finding_investment">Promises guaranteed or unusually high returns</string>
+    <string name="finding_customer_care">Claims to be customer care or a helpdesk</string>
+    <string name="finding_remote_access">Asks you to install a screen-sharing or remote-access app</string>
+    <string name="finding_untrusted_instruction">Tells you to ignore warnings or follow hidden instructions</string>
+    <string name="finding_secret_value">Contains what looks like an OTP, PIN or card number</string>
+    <string name="finding_link_present">Contains a link</string>
+    <string name="finding_url_private">Points to a private or local network address</string>
+    <string name="finding_url_invalid">The address is malformed or uses an unsupported format</string>
+    <string name="finding_url_brand">Uses a well-known brand name on an unofficial website</string>
+    <string name="finding_url_punycode">Uses look-alike characters in the web address</string>
+    <string name="finding_url_complex">Unusually long or complex website name</string>
+    <string name="finding_url_tld">Uses a domain ending often abused for scams</string>
+    <string name="finding_url_shortener">A shortened link hides the real destination</string>
+    <string name="finding_url_action">Uses words like login, verify, KYC or update</string>
+    <string name="finding_url_http">The connection is not encrypted (http)</string>
+    <string name="finding_url_at">Uses an @ sign to disguise the real website</string>
+    <string name="finding_upi_invalid">The UPI ID format is not valid</string>
+    <string name="finding_upi_credentials">Payment note asks for an OTP, PIN or KYC</string>
+    <string name="finding_upi_refund">Mentions a refund, cashback or prize – you never pay to receive money</string>
+    <string name="finding_upi_collect">This is a collect request: approving it sends money out</string>
+    <string name="finding_upi_large">Large amount requested</string>
+    <string name="finding_upi_bad_amount">The amount is invalid</string>
+    <string name="finding_wifi_open">This Wi-Fi network has no password</string>
+    <string name="finding_wifi_wep">This Wi-Fi uses outdated WEP security</string>
+    <string name="finding_qr_other_app">This code would open another app or action</string>
+
+    <!-- Advice -->
+    <string name="advice_not_enough_evidence">There is not enough evidence yet. Treat it with care.</string>
+    <string name="advice_verify_official">Verify using the official app, website or a number you already know.</string>
+    <string name="advice_stay_cautious">Stay cautious. Scammers change their wording often.</string>
+    <string name="advice_never_share">Never share an OTP, UPI PIN, password or card details with anyone.</string>
+    <string name="advice_do_not_open">Do not open the link, scan, pay or reply.</string>
+    <string name="advice_stop_now">Stop now. Do not continue the conversation or payment.</string>
+    <string name="advice_report_1930">If money was taken, call 1930 immediately or report at cybercrime.gov.in.</string>
+    <string name="advice_unknown_not_safe">No reputation data is available on this device. That does not mean it is safe.</string>
+    <string name="advice_check_address">Read the full address before opening it.</string>
+    <string name="advice_confirm_payee">Confirm the payee name and amount in your payment app before entering your PIN.</string>
+    <string name="advice_scanning_sends_money">Scanning a QR code is only for paying. You never scan to receive money.</string>
+    <string name="advice_avoid_payments_network">Avoid banking or payments on this network.</string>
+    <string name="advice_join_known_networks">Join only networks you know and trust.</string>
+
+    <!-- Content kinds and decoded fields -->
+    <string name="kind_message">Message</string>
+    <string name="kind_url">Link</string>
+    <string name="kind_qr_url">QR code · link</string>
+    <string name="kind_qr_upi">QR code · UPI payment</string>
+    <string name="kind_qr_wifi">QR code · Wi-Fi</string>
+    <string name="kind_qr_text">QR code · text</string>
+    <string name="kind_qr_other">QR code · other action</string>
+    <string name="kind_upi">UPI ID</string>
+    <string name="field_upi_id">UPI ID</string>
+    <string name="field_payee_name">Payee name</string>
+    <string name="field_amount">Amount</string>
+    <string name="field_currency">Currency</string>
+    <string name="field_note">Note</string>
+    <string name="field_merchant_code">Merchant code</string>
+    <string name="field_transaction_ref">Transaction reference</string>
+    <string name="field_action">Action</string>
+    <string name="field_url">Web address</string>
+    <string name="field_ssid">Network name</string>
+    <string name="field_security">Security</string>
+    <string name="field_hidden">Hidden network</string>
+    <string name="field_password_present">Password included</string>
+    <string name="field_scheme">Type</string>
+    <string name="field_text">Content</string>
+
+    <!-- Home and scan centre -->
+    <string name="device_score_title">Device security</string>
+    <string name="device_score_caption">score</string>
+    <string name="device_score_unknown">Some checks could not run, so no score is shown. Unknown does not mean safe.</string>
+    <string name="device_desc_low">All available checks passed.</string>
+    <string name="device_desc_moderate">A few settings need your attention.</string>
+    <string name="device_desc_high">Important settings need attention now.</string>
+    <string name="checks_all_passed">All checks passed</string>
+    <string name="protection_status_title">Protection status</string>
+    <string name="protection_summary_body">Each area below runs on this device. Tap one to see the evidence and what you can do.</string>
+    <string name="recent_checks_title">Recent checks</string>
+    <string name="recent_checks_empty">Nothing checked yet. Results are kept only until you close the app.</string>
+    <string name="recent_checks_note">Only the type and result are listed, never the content.</string>
+    <string name="scan_qr_title">Scan QR</string>
+    <string name="scan_qr_subtitle">Check before you pay</string>
+    <string name="check_message_title">Message</string>
+    <string name="check_message_subtitle">SMS, WhatsApp, email</string>
+    <string name="check_link_title">Link</string>
+    <string name="check_link_subtitle">Before you open it</string>
+    <string name="check_upi_title">UPI ID</string>
+    <string name="check_upi_subtitle">Before you pay</string>
+    <string name="scan_center_body">Everything is checked on this device. Nothing is opened, paid or sent until you choose.</string>
+    <string name="scan_device_section">Your phone</string>
+
+    <!-- Manual check -->
+    <string name="manual_upi_tab">UPI</string>
+    <string name="manual_upi_title">Check a UPI ID</string>
+    <string name="manual_upi_label">UPI ID or payment link</string>
+    <string name="manual_upi_placeholder">name@bank or upi://pay?…</string>
+    <string name="manual_privacy_notice_v2">Checked on this device with reviewed rules. The text is not saved or sent. OTPs and PINs are masked in results.</string>
+
+    <!-- Result -->
+    <string name="result_title">Threat details</string>
+    <string name="result_none_title">No result yet</string>
+    <string name="result_none_body">Check a message, link, UPI ID or QR code to see its details here.</string>
+    <string name="result_checked_content">What was checked</string>
+    <string name="result_decoded_title">Decoded content</string>
+    <string name="result_decoded_supporting">Shown exactly as read. Nothing has been opened.</string>
+    <string name="result_findings_title">Warning signs</string>
+    <string name="result_no_findings">No known warning signs found. This is not proof that it is safe.</string>
+    <string name="result_actions_title">What to do</string>
+    <string name="result_method_note">Rule-based check on this device (evidence coverage %1$d%%, model %2$s). Scores are not yet calibrated and are not a probability.</string>
+    <string name="confirm_open_title">Open this?</string>
+    <string name="confirm_open_body">Result: %1$s. Only continue if you trust the source.</string>
+    <string name="confirm_open_risky">Result: %1$s. We recommend you do not open this. If you continue, never enter an OTP, PIN or password.</string>
+    <string name="share_result_subject">Safety check result</string>
+    <string name="share_result_body">Safety check: %1$s – %2$s\n%3$s\nIf you lost money, call 1930 or visit cybercrime.gov.in.</string>
+
+    <!-- Emergency -->
+    <string name="emergency_title">Lost money to fraud?</string>
+    <string name="emergency_body">Call the national cybercrime helpline 1930 right away. Reporting within the first hours gives the best chance to stop the transfer.</string>
+    <string name="emergency_financial_title">Possible financial fraud</string>
+    <string name="emergency_financial_body">If you already paid or shared an OTP or PIN, call 1930 and your bank now.</string>
+
+    <!-- QR -->
+    <string name="qr_hint">Point the camera at a QR code. It is decoded on this device and nothing is opened automatically.</string>
+    <string name="qr_scanning">Looking for a QR code…</string>
+    <string name="qr_torch_on">Light</string>
+    <string name="qr_torch_off">Light off</string>
+    <string name="qr_from_image">Choose a picture instead</string>
+    <string name="qr_no_code_in_image">No QR code was found in that picture.</string>
+    <string name="qr_camera_error">The camera could not start. You can choose a picture instead.</string>
+    <string name="qr_permission_title">Camera access is needed to scan</string>
+    <string name="qr_permission_body">The camera is used only while this screen is open. Frames are not saved or sent. You can also pick a picture.</string>
+    <string name="qr_privacy_note">QR codes are decoded on this phone. No image or result leaves your phone.</string>
+
+    <!-- Calls -->
+    <string name="calls_title">Call protection</string>
+    <string name="calls_supporting">Screen, block and report numbers</string>
+    <string name="calls_role_title">Call screening</string>
+    <string name="calls_role_held">This app is your call-screening app. Incoming calls are checked against your lists on this device.</string>
+    <string name="calls_role_needed">Android must let this app screen calls. You will be asked to confirm. You can turn it off at any time in system settings.</string>
+    <string name="calls_role_unavailable">Call screening is not available on this device.</string>
+    <string name="calls_settings_title">Settings</string>
+    <string name="calls_screening_switch">Screen incoming calls</string>
+    <string name="calls_screening_switch_body">Reject calls from numbers you blocked and record why each call was screened.</string>
+    <string name="calls_autoblock_switch">Block verified spam automatically</string>
+    <string name="calls_autoblock_switch_body">Only numbers confirmed by a verified spam list are rejected. No verified list is connected in this build. Unknown numbers are never blocked just for being unknown.</string>
+    <string name="calls_number_title">Add a number</string>
+    <string name="calls_number_supporting">Block, allow or report a number. Lists stay encrypted on this device.</string>
+    <string name="calls_number_label">Phone number</string>
+    <string name="calls_number_invalid">Enter a valid phone number (7–15 digits).</string>
+    <string name="calls_report_category">Report as</string>
+    <string name="calls_feedback_blocked">Number blocked.</string>
+    <string name="calls_feedback_allowed">Number added to trusted contacts.</string>
+    <string name="calls_feedback_reported">Report saved on this device. It is not shared with anyone.</string>
+    <string name="calls_blocked_title">Blocked numbers</string>
+    <string name="calls_allowed_title">Trusted numbers</string>
+    <string name="calls_list_empty">No numbers yet.</string>
+    <string name="calls_history_title">Screening history</string>
+    <string name="calls_history_supporting">Numbers are masked. History is kept for 30 days.</string>
+    <string name="calls_history_empty">No screened calls yet.</string>
+    <string name="calls_privacy_note">Call screening never records audio, reads your call log or contacts, or sends numbers anywhere.</string>
+
+    <!-- Screening outcomes and reasons -->
+    <string name="screen_allowed">Allowed</string>
+    <string name="screen_warned">Warned</string>
+    <string name="screen_blocked">Blocked</string>
+    <string name="reason_allowlist">On your trusted list</string>
+    <string name="reason_blocklist">On your block list</string>
+    <string name="reason_verified">Verified high-confidence spam</string>
+    <string name="reason_unknown">No reputation evidence – not blocked</string>
+    <string name="reason_disabled">Screening is turned off</string>
+    <string name="reason_not_opted_in">Blocked number, but automatic blocking is off</string>
+    <string name="report_spam">Spam</string>
+    <string name="report_fraud">Fraud</string>
+    <string name="report_impersonation">Impersonation</string>
+    <string name="report_telemarketing">Telemarketing</string>
+    <string name="report_other">Other</string>
+
+    <!-- Device -->
+    <string name="device_supporting">Updates, screen lock and risky settings</string>
+    <string name="device_attention_title">Needs attention</string>
+    <string name="device_all_checks">All checks</string>
+    <string name="device_indicator_note">Root and emulator signs are indicators only, not proof. No hardware attestation is used in this build.</string>
+    <string name="check_os_version">Android version supported</string>
+    <string name="check_patch_level">Security update</string>
+    <string name="check_screen_lock">Screen lock</string>
+    <string name="check_root">Root indicators</string>
+    <string name="check_emulator">Emulator indicators</string>
+    <string name="check_developer_options">Developer options</string>
+    <string name="check_usb_debugging">USB debugging</string>
+    <string name="check_state_pass">OK</string>
+    <string name="check_state_attention">Attention</string>
+    <string name="check_state_unknown">Unknown</string>
+    <string name="fix_os_version">This Android version no longer receives security fixes. Consider updating or replacing the device.</string>
+    <string name="fix_patch_level">Your security update is over 6 months old. Install the latest system update.</string>
+    <string name="fix_patch_very_old">Your security update is over a year old. Install updates as soon as possible.</string>
+    <string name="fix_screen_lock">Set a PIN, pattern or password so others cannot use your phone or payment apps.</string>
+    <string name="fix_root">Signs of root access were found. Banking apps may be at risk; only keep root if you set it up yourself.</string>
+    <string name="fix_emulator">This looks like an emulator. Results may not reflect a real phone.</string>
+    <string name="fix_developer_options">Turn off developer options if you do not need them.</string>
+    <string name="fix_usb_debugging">Turn off USB debugging so a connected computer cannot control your phone.</string>
+
+    <!-- Network -->
+    <string name="network_supporting">Wi-Fi security and connection</string>
+    <string name="network_details_title">Connection</string>
+    <string name="network_wifi_security">Wi-Fi security</string>
+    <string name="network_validated">Internet verified</string>
+    <string name="network_no_findings">No weaknesses found on this connection.</string>
+    <string name="network_not_enough">Not enough information to rate this connection.</string>
+    <string name="network_desc_low">This connection uses modern protection.</string>
+    <string name="network_desc_unknown">This connection could not be rated. Unknown does not mean safe.</string>
+    <string name="network_desc_risky">Others nearby may be able to see or alter your traffic.</string>
+    <string name="network_privacy_note">Only connection type and security are read. Your traffic and browsing are never inspected.</string>
+    <string name="net_finding_open">Open Wi-Fi without a password</string>
+    <string name="net_finding_wep">Outdated WEP Wi-Fi security</string>
+    <string name="net_finding_wpa">Older WPA Wi-Fi security</string>
+    <string name="net_finding_not_validated">Internet access could not be verified (possible login page or interception)</string>
+    <string name="wifi_open">Open (no password)</string>
+    <string name="wifi_wep">WEP (outdated)</string>
+    <string name="wifi_wpa">WPA (older)</string>
+    <string name="wifi_wpa2">WPA2 or newer</string>
+    <string name="wifi_unknown">Unknown</string>
+
+    <!-- Apps -->
+    <string name="apps_supporting">Sensitive permissions and install source</string>
+    <string name="apps_intro">Reviews apps you can open, their sensitive permissions and where they came from. Permissions alone do not prove an app is harmful.</string>
+    <string name="apps_loading">Reviewing apps on this device…</string>
+    <string name="apps_filter_attention">Needs review</string>
+    <string name="apps_filter_all">All apps</string>
+    <string name="apps_none_title">Nothing to review</string>
+    <string name="apps_none_body">No app has risky permission combinations or an unknown install source.</string>
+    <string name="apps_combo_warning">Can read your screen and draw over other apps – a combination used by banking malware.</string>
+    <string name="apps_note">You decide what to change. The app opens Android settings; it never removes permissions or apps by itself.</string>
+    <string name="perm_accessibility">Accessibility</string>
+    <string name="perm_device_admin">Device admin</string>
+    <string name="perm_overlay">Draw over apps</string>
+    <string name="perm_read_sms">Read SMS</string>
+    <string name="perm_receive_sms">Receive SMS</string>
+    <string name="perm_call_log">Call log</string>
+    <string name="perm_install_packages">Install apps</string>
+    <string name="perm_contacts">Contacts</string>
+    <string name="perm_location">Location</string>
+    <string name="perm_microphone">Microphone</string>
+    <string name="perm_camera">Camera</string>
+    <string name="perm_all_files">All files</string>
+    <string name="source_play">Installed from Play Store</string>
+    <string name="source_preinstalled">Pre-installed</string>
+    <string name="source_other_store">Installed from another store</string>
+    <string name="source_sideloaded">Installed from a file (sideloaded)</string>
+    <string name="source_unknown">Install source unknown</string>
+
+    <!-- Incidents -->
+    <string name="incidents_supporting">Guided recovery after fraud</string>
+    <string name="incidents_none">No incidents recorded.</string>
+    <string name="incidents_privacy_note">Incidents are encrypted and stored only on this device. Nothing is reported for you.</string>
+    <string name="incident_new_title">What happened?</string>
+    <string name="incident_new_supporting">Pick the closest match to get step-by-step recovery actions.</string>
+    <string name="incident_note_label">Short note (optional)</string>
+    <string name="incident_note_warning">Never write an OTP, PIN or password here.</string>
+    <string name="incident_progress">%1$d of %2$d steps done</string>
+    <string name="incident_delete_title">Delete this incident?</string>
+    <string name="incident_delete_body">The incident and its checklist will be removed from this device.</string>
+    <string name="incident_share_subject">Fraud incident summary</string>
+    <string name="incident_share_body">Incident: %1$s\nRecorded: %2$s\nStatus: %3$s\nNote: %4$s\n\nSteps:\n%5$s\n\nHelpline: 1930 · cybercrime.gov.in</string>
+    <string name="incident_money_lost">I lost money</string>
+    <string name="incident_account">An account was taken over</string>
+    <string name="incident_app">I installed a suspicious app</string>
+    <string name="incident_contact">A scammer contacted me</string>
+    <string name="incident_other">Something else</string>
+    <string name="incident_status_open">Open</string>
+    <string name="incident_status_progress">In progress</string>
+    <string name="incident_status_resolved">Resolved</string>
+    <string name="step_call_1930">Call 1930 (cybercrime helpline)</string>
+    <string name="step_contact_bank">Call your bank to freeze cards or UPI</string>
+    <string name="step_portal">File a complaint at cybercrime.gov.in</string>
+    <string name="step_passwords">Change passwords and enable two-step verification</string>
+    <string name="step_screen_lock">Set a strong screen lock</string>
+    <string name="step_review_transactions">Review recent transactions</string>
+    <string name="step_keep_evidence">Keep screenshots, numbers and transaction IDs</string>
+    <string name="step_remove_apps">Uninstall unknown or remote-access apps</string>
+    <string name="step_stop_contact">Stop replying and block the contact</string>
+
+    <!-- Assistant -->
+    <string name="assistant_placeholder">Ask or paste a message, link or UPI ID</string>
+    <string name="assistant_reply_note">Reviewed guidance · not legal or financial advice</string>
+    <string name="assistant_suggest_otp">Someone is asking for my OTP</string>
+    <string name="assistant_suggest_upi">Is it safe to approve a UPI collect request?</string>
+    <string name="assistant_suggest_lost">I lost money, what should I do?</string>
+    <string name="assistant_suggest_qr">Can scanning a QR code give me money?</string>
+    <string name="assistant_answer_assessment">Here is what the checks found.</string>
+    <string name="assistant_answer_upi">To receive money you never enter a UPI PIN or approve a collect request. Only approve requests you started, and check the payee name in your payment app first.</string>
+    <string name="assistant_answer_otp">Nobody genuine – bank, police, courier or customer care – will ask for your OTP, UPI PIN, CVV or password. Do not share it. If you already did, call your bank and 1930 now.</string>
+    <string name="assistant_answer_money_lost">Act fast: 1) Call 1930. 2) Call your bank to block the card or UPI. 3) File at cybercrime.gov.in. 4) Keep screenshots and transaction IDs. Use Incidents for a step-by-step checklist.</string>
+    <string name="assistant_answer_kyc">Banks do not block accounts over SMS or calls asking you to \"update KYC\" through a link or app. Visit the branch or use the official app you installed yourself.</string>
+    <string name="assistant_answer_qr">QR codes are only for paying. Scanning one never sends money to you. Use the QR scanner to see what a code contains before you pay.</string>
+    <string name="assistant_answer_digital_arrest">Police and agencies like CBI or customs do not arrest anyone over video calls or ask for money to \"clear\" a case. Hang up and call 1930.</string>
+    <string name="assistant_answer_remote">Never install AnyDesk, TeamViewer or screen-sharing apps at a stranger\'s request. They can see your OTPs and control your phone. Uninstall it and change your passwords.</string>
+    <string name="assistant_answer_job">Jobs that pay for likes, reviews or \"tasks\" and then ask you to deposit money are scams. Real employers never ask you to pay.</string>
+    <string name="assistant_answer_reporting">Call the national helpline 1930 or report at cybercrime.gov.in. Keep screenshots, phone numbers and transaction IDs ready.</string>
+    <string name="assistant_answer_clarify">I could not match that. Could you paste the message, link or UPI ID, or tell me what happened (for example: \"someone asked for my OTP\")?</string>
+
+    <!-- Settings and other areas -->
+    <string name="settings_protection_mode">Protection mode: on this device</string>
+    <string name="settings_protection_mode_body">Checks run on your phone with reviewed rules. They work without an account, and no external threat feed is connected.</string>
+    <string name="settings_data_deleted">Local data deleted.</string>
+    <string name="delete_data_title">Delete local data?</string>
+    <string name="delete_data_body">This removes blocked and trusted numbers, screening history, reports, incidents, recent checks and chat from this device. Theme and language settings are kept.</string>
+    <string name="family_supporting">Protect family members</string>
+    <string name="notifications_supporting">Security alerts</string>
+
+    <!-- Plurals -->
+    <plurals name="checks_need_attention">
+        <item quantity="one">%d check needs attention</item>
+        <item quantity="other">%d checks need attention</item>
+    </plurals>
+    <plurals name="checks_unknown">
+        <item quantity="one">%d check could not run</item>
+        <item quantity="other">%d checks could not run</item>
+    </plurals>
+    <plurals name="apps_to_review">
+        <item quantity="one">%d app to review</item>
+        <item quantity="other">%d apps to review</item>
+    </plurals>
+    <plurals name="apps_reviewed">
+        <item quantity="one">%d app reviewed</item>
+        <item quantity="other">%d apps reviewed</item>
+    </plurals>
+    <plurals name="incidents_open">
+        <item quantity="one">%d open</item>
+        <item quantity="other">%d open</item>
+    </plurals>
+    <plurals name="calls_reports_saved">
+        <item quantity="one">%d report saved on this device</item>
+        <item quantity="other">%d reports saved on this device</item>
+    </plurals>
+</resources>

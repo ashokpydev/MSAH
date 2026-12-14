@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="offline_mode_title">Offline mode</string>
+    <string name="offline_mode_body">Use only the features that work on this phone. The app will not contact its server or store anything online.</string>
+    <string name="offline_mode_on">Offline mode is on</string>
+    <string name="offline_mode_turn_off">Turn off Offline mode</string>
+    <string name="offline_mode_manage">Manage in Settings</string>
+    <string name="home_offline_mode_body">Checks, device review, call protection, incidents and the assistant all work on this phone. Account sign-in is paused.</string>
+    <string name="account_offline_mode_body">Account sign-in needs the internet, so it is paused. If you were signed in, your sign-in stays saved on this phone and resumes when you turn Offline mode off.</string>
+    <string name="settings_account_server_paused">Accounts: paused by Offline mode</string>
+    <string name="settings_account_server_paused_body">No account requests are sent while Offline mode is on.</string>
+    <string name="offline_only_build_body">This version of the app works offline only. It has no internet permission, so Android blocks it from sending anything.</string>
+    <string name="home_offline_build_body">This version works offline only. Checks, device review, call protection, incidents and the assistant all run on this phone.</string>
+    <string name="account_offline_build_body">This version of the app has no internet access, so it has no accounts. Use the online version if you want to sign in.</string>
+    <string name="settings_account_server_offline_build">Accounts: not in the offline version</string>
+    <string name="settings_account_server_offline_build_body">This version cannot connect to any server.</string>
+</resources>

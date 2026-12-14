@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Result screen -->
+    <string name="result_do_first">Do this first</string>
+    <string name="result_highlight_legend">Highlighted words are the warning signs found.</string>
+    <!-- Manual check -->
+    <string name="check_hero_message">Got a suspicious message?</string>
+    <string name="check_hero_link">Not sure about a link?</string>
+    <string name="check_hero_upi">About to pay someone?</string>
+    <string name="check_try_example">Try an example message</string>
+    <string name="check_example_message">URGENT: Your bank account will be blocked today. Share your OTP now to verify your KYC.</string>
+    <!-- Call protection -->
+    <string name="calls_hero_on">Call protection is on</string>
+    <string name="calls_hero_on_body">Calls are checked against your lists on this phone.</string>
+    <string name="calls_hero_off">Call protection is off</string>
+    <string name="calls_hero_off_body">Turn it on to screen calls from numbers you have blocked.</string>
+    <string name="calls_stat_blocked">Blocked</string>
+    <string name="calls_stat_allowed">Allowed</string>
+    <string name="calls_stat_screened">Screened</string>
+    <string name="assistant_hero_title">Not sure? Ask first.</string>
+    <string name="assistant_hero_body">Ask about a scam, or paste a message, link or UPI ID to check. Answers come from reviewed guidance on this phone, and chats are not saved.</string>
+    <!-- Account -->
+    <string name="account_hero_title">Your account</string>
+    <string name="account_hero_body">Optional. Every protection feature works without signing in.</string>
+    <!-- Empty states -->
+    <string name="incidents_none_body">If a scam ever reaches you, start recovery steps above. They are saved only on this phone.</string>
+</resources>

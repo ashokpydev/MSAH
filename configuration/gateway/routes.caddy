@@ -1,0 +1,37 @@
+# Shared API routes for every gateway listener (imported by Caddyfile and Caddyfile.lan),
+# so the plain loopback listener and the LAN HTTPS listener can never drift apart.
+(api_routes) {
+	# Access logging is off: request paths and bodies can contain user content.
+	request_body {
+		max_size 1MB
+	}
+
+	header {
+		-Server
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy no-referrer
+		Cache-Control no-store
+	}
+
+	# Service-token administration routes are reachable only inside the Compose network.
+	@admin path /api/v1/admin /api/v1/admin/*
+	handle @admin {
+		respond 404
+	}
+
+	@api path /api/v1/* /health/live /health/ready
+	handle @api {
+		reverse_proxy core-api:8000 {
+			transport http {
+				dial_timeout 3s
+				response_header_timeout 70s
+			}
+		}
+	}
+
+	# Everything else (OpenAPI docs, admin routes, unknown paths) is not exposed.
+	handle {
+		respond 404
+	}
+}

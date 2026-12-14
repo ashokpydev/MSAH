@@ -8,6 +8,8 @@ enum class ManualPreviewStatus {
 }
 
 enum class ManualPreviewCopy {
+    BACKEND_UNKNOWN_TITLE,
+    BACKEND_UNKNOWN_SUMMARY,
     EMPTY_MESSAGE,
     MESSAGE_TOO_LONG,
     EMPTY_URL,

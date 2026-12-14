@@ -36,4 +36,8 @@ Shared text from Android `ACTION_SEND` and `ACTION_PROCESS_TEXT` opens the manua
 
 ## Verification state
 
-The debug APK compiled, passed JVM unit tests and Android lint, and cold-launched on a connected V2025 phone without a detected app crash. The Home, Protection, Scan, AI assistant, and Settings destinations were exercised and their visible accessibility text inspected. A dashboard viewport capture is available at [android-v2025-ui-test.png](screenshots/android-v2025-ui-test.png). This is a smoke check, not full visual, accessibility, or manual-check-flow acceptance.
+The debug APK compiled, passed JVM unit tests and Android lint, and passed four connected Compose UI tests on V2025. The tests cover primary destination availability, local message and URL previews, and the available-device-facts action. The default app container does not construct or inject the Retrofit client, so local previews do not send content to the development loopback endpoint. Dark and light dashboard captures plus Protection, Scan, Assistant, Settings, and preview result states are catalogued in [UI_SCREENSHOT_CATALOG.md](UI_SCREENSHOT_CATALOG.md). This is verified foundation behavior, not full accessibility, backend integration, or production acceptance.
+
+## 2026-12-07 UI implementation update
+
+Added ShieldMark, ProtectionFeatureRow and AdaptiveActionGrid. The dashboard uses a compact status hero and expandable facts. Quick-action grids use one column below 340dp or above 1.25 font scale. Protection modules use grouped rows. Header insets avoid status-bar overlap; shape and secondary-container tokens are explicit. Local analysis results now appear before the input form and submission clears focus. Backend assessment uncertainty has localized English/Telugu copy. Runtime evidence and remaining limitations are tracked in TEST_RESULTS.md and UI_SCREENSHOT_CATALOG.md.

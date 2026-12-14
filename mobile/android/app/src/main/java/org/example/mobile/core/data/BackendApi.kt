@@ -1,0 +1,108 @@
+package org.example.mobile.core.data
+
+import retrofit2.Response
+import retrofit2.http.Body
+import retrofit2.http.DELETE
+import retrofit2.http.GET
+import retrofit2.http.Header
+import retrofit2.http.POST
+
+data class MessageAnalysisRequest(
+    val text: String,
+    val locale: String = "en-IN",
+)
+
+data class UrlAnalysisRequest(
+    val url: String,
+    val locale: String = "en-IN",
+)
+
+data class AssessmentEvidence(
+    val id: String,
+    val kind: String,
+    val finding: String,
+    val sourceId: String,
+)
+
+data class AssessmentResponse(
+    val requestId: String,
+    val status: String,
+    val riskLevel: String,
+    val riskScore: Int?,
+    val confidence: Float?,
+    val evidence: List<AssessmentEvidence>,
+    val actions: List<String>,
+)
+
+data class LoginRequest(
+    val identifier: String,
+    val password: String,
+)
+
+data class LoginChallengeResponse(
+    val challengeId: String,
+    val status: String,
+)
+
+data class VerifyRequest(
+    val challengeId: String,
+    val otp: String,
+)
+
+data class RegisterRequest(
+    val email: String?,
+    val phone: String?,
+    val password: String,
+    val locale: String,
+)
+
+data class RefreshRequest(val refreshToken: String)
+
+data class ProfileResponse(
+    val id: String,
+    val email: String?,
+    val phone: String?,
+    val locale: String,
+    val status: String,
+)
+
+data class TokenResponse(
+    val accessToken: String,
+    val refreshToken: String,
+    val tokenType: String,
+)
+
+interface BackendApi {
+    @POST("/api/v1/messages/analyse")
+    suspend fun analyzeMessage(
+        @Header("Accept-Language") locale: String,
+        @Body request: MessageAnalysisRequest,
+    ): AssessmentResponse
+
+    @POST("/api/v1/urls/analyse")
+    suspend fun analyzeUrl(
+        @Header("Accept-Language") locale: String,
+        @Body request: UrlAnalysisRequest,
+    ): AssessmentResponse
+
+    @POST("/api/v1/auth/login")
+    suspend fun login(@Body request: LoginRequest): LoginChallengeResponse
+
+    @POST("/api/v1/auth/verify")
+    suspend fun verify(@Body request: VerifyRequest): TokenResponse
+
+    @POST("/api/v1/auth/register")
+    suspend fun register(@Body request: RegisterRequest): LoginChallengeResponse
+
+    @POST("/api/v1/auth/refresh")
+    suspend fun refresh(@Body request: RefreshRequest): TokenResponse
+
+    @POST("/api/v1/auth/logout")
+    suspend fun logout(@Body request: RefreshRequest): Response<Unit>
+
+    @GET("/api/v1/users/me")
+    suspend fun profile(@Header("Authorization") authorization: String): ProfileResponse
+
+    @DELETE("/api/v1/users/me")
+    suspend fun deleteAccount(@Header("Authorization") authorization: String): Response<Unit>
+}

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Offline-only product. INTERNET is removed from the merged manifest, including any copy a
+    library declares, so the operating system blocks every network connection from this app.
+    ACCESS_NETWORK_STATE stays: it only reads the local connection type and Wi-Fi security for
+    the network review and sends nothing.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission
+        android:name="android.permission.INTERNET"
+        tools:node="remove" />
+</manifest>

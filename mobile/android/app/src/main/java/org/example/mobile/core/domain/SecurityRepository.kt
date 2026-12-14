@@ -1,11 +1,14 @@
 package org.example.mobile.core.domain
 
+import org.example.mobile.core.domain.posture.AppFacts
+import org.example.mobile.core.domain.posture.DeviceFacts
+import org.example.mobile.core.domain.posture.NetworkFacts
+
+/** Read-only device facts. Content analysis lives in the pure-Kotlin ThreatRules. */
 interface SecurityRepository {
-    fun analyzeMessage(text: String): ManualPreview
+    fun readDeviceFacts(): DeviceFacts
 
-    fun analyzeUrl(url: String): ManualPreview
+    fun readNetworkFacts(): NetworkFacts
 
-    fun readDeviceStatus(): DeviceSecuritySnapshot
-
-    fun readNetworkStatus(): NetworkSecuritySnapshot
+    fun listApps(): List<AppFacts>
 }

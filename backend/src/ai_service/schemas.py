@@ -36,11 +36,26 @@ class AnalysisResponse(BaseModel):
     analysis_version: str = "foundation-0"
 
 
+class ChatTurn(BaseModel):
+    """A prior, already-redacted conversation turn. Treated as untrusted data."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    role: Literal["user", "assistant"]
+    text: str = Field(min_length=1, max_length=2000)
+
+    @field_validator("text")
+    @classmethod
+    def redact_sensitive_values(cls, value: str) -> str:
+        return redact_model_input(value)
+
+
 class RagQueryRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     query: str = Field(min_length=1, max_length=8192)
     locale: Literal["en-IN", "te-IN"] = "en-IN"
+    history: list[ChatTurn] = Field(default_factory=list, max_length=12)
 
     @field_validator("query")
     @classmethod
@@ -48,7 +63,7 @@ class RagQueryRequest(BaseModel):
         return redact_model_input(value)
 
 
-class KnowledgeIngestRequest(BaseModel):
+class KnowledgeSourceMetadata(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     source_id: str = Field(min_length=1, max_length=128, pattern=r"^[A-Za-z0-9._:-]+$")
@@ -58,8 +73,6 @@ class KnowledgeIngestRequest(BaseModel):
     locale: Literal["en-IN", "te-IN"]
     license: str = Field(min_length=1, max_length=128)
     attribution: str = Field(min_length=1, max_length=512)
-    content_type: Literal["text/plain", "text/html"]
-    content: str = Field(min_length=1, max_length=200_000)
     approved: bool = False
     published_at: datetime | None = None
 
@@ -69,6 +82,11 @@ class KnowledgeIngestRequest(BaseModel):
         if value.username or value.password or value.query or value.fragment:
             raise ValueError("source URL must not contain credentials, query, or fragment")
         return value
+
+
+class KnowledgeIngestRequest(KnowledgeSourceMetadata):
+    content_type: Literal["text/plain", "text/html"]
+    content: str = Field(min_length=1, max_length=200_000)
 
 
 class KnowledgeReference(BaseModel):

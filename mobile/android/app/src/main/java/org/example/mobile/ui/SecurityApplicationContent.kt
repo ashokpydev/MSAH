@@ -1,22 +1,46 @@
 package org.example.mobile.ui
 
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.outlined.AccountCircle
+import androidx.compose.material.icons.outlined.Report
+import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.NavigationRailItemDefaults
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import org.example.mobile.core.domain.incident.IncidentStatus
+import org.example.mobile.ui.theme.LocalSecuritySemanticColors
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AccountCircle
-import androidx.compose.material.icons.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Settings
@@ -35,42 +59,51 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
-import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import androidx.navigation.navArgument
 import org.example.mobile.R
-import org.example.mobile.ui.navigation.SecurityFeature
 import org.example.mobile.ui.navigation.SecurityRoutes
+import org.example.mobile.ui.screens.AccountActions
 import org.example.mobile.ui.screens.AccountScreen
+import org.example.mobile.ui.screens.AppPrivacyScreen
 import org.example.mobile.ui.screens.AssistantScreen
+import org.example.mobile.ui.screens.CallActions
+import org.example.mobile.ui.screens.CallProtectionScreen
+import org.example.mobile.ui.screens.DeviceHealthScreen
 import org.example.mobile.ui.screens.FamilyScreen
 import org.example.mobile.ui.screens.HomeScreen
+import org.example.mobile.ui.screens.IncidentActions
 import org.example.mobile.ui.screens.IncidentsScreen
 import org.example.mobile.ui.screens.ManualCheckScreen
+import org.example.mobile.ui.screens.NetworkScreen
 import org.example.mobile.ui.screens.NotificationsScreen
 import org.example.mobile.ui.screens.OnboardingScreen
+import org.example.mobile.ui.screens.OtpPrivacyScreen
 import org.example.mobile.ui.screens.ProtectionCenterScreen
+import org.example.mobile.ui.screens.QrScannerScreen
 import org.example.mobile.ui.screens.ScanCenterScreen
-import org.example.mobile.ui.screens.SecurityFeatureScreen
-import org.example.mobile.ui.screens.SecurityReportScreen
 import org.example.mobile.ui.screens.SettingsScreen
+import org.example.mobile.ui.screens.ThreatResultScreen
+import org.example.mobile.ui.state.AccountViewModel
 import org.example.mobile.ui.state.ManualCheckMode
 import org.example.mobile.ui.state.SecurityAppUiState
 import org.example.mobile.ui.state.SecurityAppViewModel
 import org.example.mobile.ui.theme.SecuritySpacing
 
-private data class MainDestination(
-    val route: String,
-    val label: Int,
-    val icon: androidx.compose.ui.graphics.vector.ImageVector,
-)
+private data class MainDestination(val route: String, val label: Int, val icon: ImageVector)
 
 private val mainDestinations = listOf(
     MainDestination(SecurityRoutes.HOME, R.string.nav_home, Icons.Outlined.Home),
@@ -84,6 +117,7 @@ private val mainDestinations = listOf(
 fun SecurityApplicationContent(
     state: SecurityAppUiState,
     viewModel: SecurityAppViewModel,
+    accountViewModel: AccountViewModel,
     sharedText: String,
     shareEvent: Int,
     onLanguageChanged: () -> Unit,
@@ -91,13 +125,7 @@ fun SecurityApplicationContent(
     if (!state.onboardingComplete) {
         OnboardingScreen(onComplete = viewModel::completeOnboarding)
     } else {
-        SecurityNavigation(
-            state = state,
-            viewModel = viewModel,
-            sharedText = sharedText,
-            shareEvent = shareEvent,
-            onLanguageChanged = onLanguageChanged,
-        )
+        SecurityNavigation(state, viewModel, accountViewModel, sharedText, shareEvent, onLanguageChanged)
     }
 }
 
@@ -105,6 +133,7 @@ fun SecurityApplicationContent(
 private fun SecurityNavigation(
     state: SecurityAppUiState,
     viewModel: SecurityAppViewModel,
+    accountViewModel: AccountViewModel,
     sharedText: String,
     shareEvent: Int,
     onLanguageChanged: () -> Unit,
@@ -112,17 +141,27 @@ private fun SecurityNavigation(
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val route = backStackEntry?.destination?.route
-    val featureId = backStackEntry?.arguments?.getString("featureId")
-    val currentFeature = SecurityFeature.fromRouteId(featureId)
-    val selectedDestination = selectedDestination(route, currentFeature)
-    val largeLayout = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600
+    val largeLayout = LocalConfiguration.current.screenWidthDp >= 600
+    val navigate: (String) -> Unit = { navController.navigate(it) { launchSingleTop = true } }
+    val openCheck: (ManualCheckMode) -> Unit = {
+        viewModel.setManualCheckMode(it)
+        navigate(SecurityRoutes.CHECK)
+    }
+
+    // The call-screening role can change outside the app (system settings, reinstall), so
+    // re-check it on every resume; Home and Protection summaries depend on it too.
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            viewModel.refreshCallProtection(ExternalActions.isCallScreeningRoleHeld(context))
+        }
+    }
 
     LaunchedEffect(shareEvent, sharedText) {
         if (shareEvent > 0 && sharedText.isNotBlank()) {
             viewModel.acceptSharedText(sharedText)
-            navController.navigate(SecurityRoutes.CHECK) {
-                launchSingleTop = true
-            }
+            navigate(SecurityRoutes.CHECK)
         }
     }
 
@@ -130,95 +169,56 @@ private fun SecurityNavigation(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             SecurityTopBar(
-                title = routeTitle(route, currentFeature, state),
+                title = stringResource(routeTitle(route, state)),
                 showBack = route !in mainDestinations.map { it.route },
                 onBack = { navController.navigateUp() },
-                onAccount = {
-                    navController.navigate(SecurityRoutes.ACCOUNT) {
-                        launchSingleTop = true
-                    }
-                },
-                onNotifications = {
-                    navController.navigate(SecurityRoutes.NOTIFICATIONS) {
-                        launchSingleTop = true
-                    }
-                },
+                openIncidents = state.incidents.count { it.status != IncidentStatus.RESOLVED },
+                onIncidents = { navigate(SecurityRoutes.INCIDENTS) },
+                onAccount = { navigate(SecurityRoutes.ACCOUNT) },
             )
         },
         bottomBar = {
             if (!largeLayout) {
-                MainNavigationBar(
-                    selectedRoute = selectedDestination,
-                    onSelect = { routeName -> navigateToMainDestination(navController, routeName) },
-                )
+                MainNavigationBar(selectedDestination(route)) { navigateToMainDestination(navController, it) }
             }
         },
     ) { padding ->
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding),
+                .padding(padding)
+                .consumeWindowInsets(padding)
+                .imePadding(),
         ) {
             if (largeLayout) {
-                MainNavigationRail(
-                    selectedRoute = selectedDestination,
-                    onSelect = { routeName -> navigateToMainDestination(navController, routeName) },
-                )
+                MainNavigationRail(selectedDestination(route)) { navigateToMainDestination(navController, it) }
             }
             NavHost(
                 navController = navController,
                 startDestination = SecurityRoutes.HOME,
                 modifier = Modifier.weight(1f),
-                enterTransition = {
-                    fadeIn(tween(160)) + slideInHorizontally(tween(160)) { it / 12 }
-                },
+                enterTransition = { fadeIn(tween(160)) + slideInHorizontally(tween(160)) { it / 12 } },
                 exitTransition = { fadeOut(tween(120)) + slideOutHorizontally(tween(120)) { -it / 16 } },
                 popEnterTransition = { fadeIn(tween(140)) + slideInHorizontally(tween(140)) { -it / 16 } },
                 popExitTransition = { fadeOut(tween(120)) + slideOutHorizontally(tween(120)) { it / 16 } },
             ) {
                 composable(SecurityRoutes.HOME) {
-                    HomeScreen(
-                        state = state,
-                        onRunDeviceCheck = viewModel::runAvailableDeviceCheck,
-                        onOpenFeature = { feature ->
-                            openFeature(navController, viewModel, feature)
-                        },
-                        onOpenAssistant = {
-                            navigateToMainDestination(navController, SecurityRoutes.ASSISTANT)
-                        },
-                    )
+                    HomeScreen(state = state, onNavigate = navigate, onCheck = openCheck)
                 }
                 composable(SecurityRoutes.PROTECTION) {
-                    ProtectionCenterScreen(
-                        onOpenFeature = { feature ->
-                            openFeature(navController, viewModel, feature)
-                        },
-                    )
+                    ProtectionCenterScreen(state = state, onNavigate = navigate)
                 }
                 composable(SecurityRoutes.SCAN) {
-                    ScanCenterScreen(
-                        onOpenMessageCheck = {
-                            viewModel.setManualCheckMode(ManualCheckMode.MESSAGE)
-                            navController.navigate(SecurityRoutes.CHECK)
-                        },
-                        onOpenUrlCheck = {
-                            viewModel.setManualCheckMode(ManualCheckMode.URL)
-                            navController.navigate(SecurityRoutes.CHECK)
-                        },
-                        onOpenFeature = { feature ->
-                            openFeature(navController, viewModel, feature)
-                        },
-                    )
+                    ScanCenterScreen(onNavigate = navigate, onCheck = openCheck)
                 }
                 composable(SecurityRoutes.ASSISTANT) {
                     AssistantScreen(
-                        onOpenMessageCheck = {
-                            viewModel.setManualCheckMode(ManualCheckMode.MESSAGE)
-                            navController.navigate(SecurityRoutes.CHECK)
-                        },
-                        onOpenUrlCheck = {
-                            viewModel.setManualCheckMode(ManualCheckMode.URL)
-                            navController.navigate(SecurityRoutes.CHECK)
+                        chat = state.chat,
+                        onSend = viewModel::sendChat,
+                        onClear = viewModel::clearChat,
+                        onOpenDetails = {
+                            viewModel.showResult(it)
+                            navigate(SecurityRoutes.RESULT)
                         },
                     )
                 }
@@ -230,222 +230,298 @@ private fun SecurityNavigation(
                             viewModel.setLanguagePreference(it)
                             onLanguageChanged()
                         },
-                        onNavigate = { navController.navigate(it) },
+                        onDeleteLocalData = viewModel::deleteLocalData,
+                        onNavigate = navigate,
+                        onOfflineModeChange = viewModel::setOfflineMode,
                     )
                 }
                 composable(SecurityRoutes.CHECK) {
                     ManualCheckScreen(
                         state = state.manualCheck,
                         onModeChange = viewModel::setManualCheckMode,
-                        onMessageChange = viewModel::updateMessage,
-                        onUrlChange = viewModel::updateUrl,
+                        onInputChange = viewModel::updateInput,
                         onClear = viewModel::clearManualInput,
-                        onAnalyze = viewModel::analyzeManualInput,
-                        onOpenReport = { navController.navigate(SecurityRoutes.REPORT) },
+                        onAnalyze = {
+                            if (viewModel.analyzeManualInput()) navigate(SecurityRoutes.RESULT)
+                        },
                     )
                 }
-                composable(SecurityRoutes.ACCOUNT) { AccountScreen() }
+                composable(SecurityRoutes.RESULT) {
+                    ThreatResultScreen(
+                        assessment = state.result,
+                        onCheckAnother = {
+                            navController.navigate(SecurityRoutes.SCAN) {
+                                popUpTo(SecurityRoutes.SCAN) { inclusive = false }
+                                launchSingleTop = true
+                            }
+                        },
+                        onStartRecovery = { navigate(SecurityRoutes.INCIDENTS) },
+                    )
+                }
+                composable(SecurityRoutes.QR) {
+                    QrScannerScreen(onPayload = { payload ->
+                        viewModel.analyzeQr(payload)
+                        navController.navigate(SecurityRoutes.RESULT) {
+                            popUpTo(SecurityRoutes.QR) { inclusive = true }
+                        }
+                    })
+                }
+                composable(SecurityRoutes.CALLS) {
+                    CallProtectionScreen(
+                        state = state.call,
+                        actions = CallActions(
+                            onRoleChecked = viewModel::refreshCallProtection,
+                            onScreeningChange = viewModel::setScreeningEnabled,
+                            onAutoBlockChange = viewModel::setAutoBlock,
+                            onBlock = { viewModel.blockNumber(it) },
+                            onAllow = { viewModel.allowNumber(it) },
+                            onReport = viewModel::reportNumber,
+                            onRemove = viewModel::removeNumber,
+                            onClearHistory = viewModel::clearScreeningHistory,
+                        ),
+                    )
+                }
+                composable(SecurityRoutes.DEVICE) {
+                    DeviceHealthScreen(state.devicePosture, state.device, viewModel::refreshPosture)
+                }
+                composable(SecurityRoutes.NETWORK) {
+                    NetworkScreen(state.networkPosture, state.network, viewModel::refreshPosture)
+                }
+                composable(SecurityRoutes.APPS) {
+                    AppPrivacyScreen(state.apps, state.appsLoading, viewModel::loadApps)
+                }
+                composable(SecurityRoutes.INCIDENTS) {
+                    IncidentsScreen(
+                        incidents = state.incidents,
+                        actions = IncidentActions(
+                            onCreate = { type, note -> viewModel.createIncident(type, note) },
+                            onToggleStep = viewModel::toggleRecoveryStep,
+                            onResolved = viewModel::setIncidentResolved,
+                            onDelete = viewModel::deleteIncident,
+                        ),
+                    )
+                }
+                composable(SecurityRoutes.ACCOUNT) {
+                    val account by accountViewModel.state.collectAsStateWithLifecycle()
+                    AccountScreen(
+                        state = account,
+                        actions = AccountActions(
+                            onModeChange = accountViewModel::setMode,
+                            onSubmitCredentials = accountViewModel::submitCredentials,
+                            onSubmitCode = accountViewModel::submitCode,
+                            onCancelVerification = accountViewModel::cancelVerification,
+                            onRetry = accountViewModel::refreshProfile,
+                            onSignOut = accountViewModel::signOut,
+                            onDelete = accountViewModel::deleteAccount,
+                            onTurnOffOfflineMode = { viewModel.setOfflineMode(false) },
+                        ),
+                    )
+                }
                 composable(SecurityRoutes.NOTIFICATIONS) { NotificationsScreen() }
-                composable(SecurityRoutes.INCIDENTS) { IncidentsScreen() }
                 composable(SecurityRoutes.FAMILY) { FamilyScreen() }
-                composable(SecurityRoutes.REPORT) {
-                    SecurityReportScreen(result = state.manualCheck.result)
-                }
-                composable(
-                    route = SecurityRoutes.FEATURE,
-                    arguments = listOf(navArgument("featureId") { type = NavType.StringType }),
-                ) { entry ->
-                    val feature = SecurityFeature.fromRouteId(entry.arguments?.getString("featureId"))
-                    if (feature == null) {
-                        AccountScreen()
-                    } else {
-                        SecurityFeatureScreen(
-                            feature = feature,
-                            state = state,
-                            onRunDeviceCheck = viewModel::runAvailableDeviceCheck,
-                            onRefreshNetwork = viewModel::refreshNetworkStatus,
-                        )
-                    }
-                }
+                composable(SecurityRoutes.OTP_PRIVACY) { OtpPrivacyScreen() }
             }
         }
     }
 }
 
-private fun openFeature(
-    navController: NavHostController,
-    viewModel: SecurityAppViewModel,
-    feature: SecurityFeature,
-) {
-    when (feature) {
-        SecurityFeature.MESSAGE -> {
-            viewModel.setManualCheckMode(ManualCheckMode.MESSAGE)
-            navController.navigate(SecurityRoutes.CHECK)
-        }
-
-        SecurityFeature.URL -> {
-            viewModel.setManualCheckMode(ManualCheckMode.URL)
-            navController.navigate(SecurityRoutes.CHECK)
-        }
-
-        else -> navController.navigate(SecurityRoutes.feature(feature.routeId))
-    }
-}
-
 private fun navigateToMainDestination(navController: NavHostController, route: String) {
+    val current = navController.currentBackStackEntry?.destination?.route
+    val start = navController.graph.findStartDestination()
+    // The start tab is always at the bottom of the back stack. Pages opened from it (for example
+    // Device security from Home) are saved under it by the save/restore below, so navigating to
+    // it with restoreState would bring that page straight back. Pop to it instead.
+    if (route == start.route) {
+        navController.popBackStack(start.id, inclusive = false)
+        return
+    }
+    // Re-selecting the current tab from one of its sub-pages returns to the tab's top page
+    // instead of restoring the sub-page.
+    if (current != route && selectedDestination(current) == route &&
+        navController.popBackStack(route, inclusive = false)
+    ) {
+        return
+    }
     navController.navigate(route) {
-        popUpTo(navController.graph.findStartDestination().id) {
-            saveState = true
-        }
+        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
         launchSingleTop = true
         restoreState = true
     }
 }
 
-private fun selectedDestination(
-    route: String?,
-    feature: SecurityFeature?,
-): String = when {
-    route == SecurityRoutes.HOME -> SecurityRoutes.HOME
-    route == SecurityRoutes.SCAN ||
-        route == SecurityRoutes.CHECK ||
-        route == SecurityRoutes.REPORT -> SecurityRoutes.SCAN
-    route == SecurityRoutes.ASSISTANT -> SecurityRoutes.ASSISTANT
-    route == SecurityRoutes.SETTINGS ||
-        route == SecurityRoutes.ACCOUNT ||
-        route == SecurityRoutes.NOTIFICATIONS -> SecurityRoutes.SETTINGS
-    feature != null -> SecurityRoutes.PROTECTION
+private fun selectedDestination(route: String?): String = when (route) {
+    SecurityRoutes.HOME -> SecurityRoutes.HOME
+    SecurityRoutes.SCAN, SecurityRoutes.CHECK, SecurityRoutes.RESULT, SecurityRoutes.QR,
+    SecurityRoutes.APPS -> SecurityRoutes.SCAN
+    SecurityRoutes.ASSISTANT -> SecurityRoutes.ASSISTANT
+    SecurityRoutes.SETTINGS, SecurityRoutes.ACCOUNT, SecurityRoutes.NOTIFICATIONS -> SecurityRoutes.SETTINGS
     else -> SecurityRoutes.PROTECTION
 }
 
-@Composable
-private fun routeTitle(
-    route: String?,
-    feature: SecurityFeature?,
-    state: SecurityAppUiState,
-): String {
-    val title = when (route) {
-        SecurityRoutes.HOME -> R.string.home_title
-        SecurityRoutes.PROTECTION -> R.string.protection_center_title
-        SecurityRoutes.SCAN -> R.string.scan_title
-        SecurityRoutes.ASSISTANT -> R.string.assistant_title
-        SecurityRoutes.SETTINGS -> R.string.settings_title
-        SecurityRoutes.CHECK -> if (state.manualCheck.mode == ManualCheckMode.MESSAGE) {
-            R.string.manual_message_title
-        } else {
-            R.string.manual_url_title
-        }
-
-        SecurityRoutes.ACCOUNT -> R.string.account_title
-        SecurityRoutes.NOTIFICATIONS -> R.string.notifications_title
-        SecurityRoutes.INCIDENTS -> R.string.incidents_title
-        SecurityRoutes.FAMILY -> R.string.family_title
-        SecurityRoutes.REPORT -> R.string.report_title
-        else -> feature?.title ?: R.string.home_title
+private fun routeTitle(route: String?, state: SecurityAppUiState): Int = when (route) {
+    SecurityRoutes.HOME -> R.string.home_title
+    SecurityRoutes.PROTECTION -> R.string.protection_center_title
+    SecurityRoutes.SCAN -> R.string.scan_title
+    SecurityRoutes.ASSISTANT -> R.string.assistant_title
+    SecurityRoutes.SETTINGS -> R.string.settings_title
+    SecurityRoutes.CHECK -> when (state.manualCheck.mode) {
+        ManualCheckMode.MESSAGE -> R.string.manual_message_title
+        ManualCheckMode.URL -> R.string.manual_url_title
+        ManualCheckMode.UPI -> R.string.manual_upi_title
     }
-    return stringResource(title)
+    SecurityRoutes.RESULT -> R.string.result_title
+    SecurityRoutes.QR -> R.string.qr_title
+    SecurityRoutes.CALLS -> R.string.calls_title
+    SecurityRoutes.DEVICE -> R.string.device_title
+    SecurityRoutes.NETWORK -> R.string.network_title
+    SecurityRoutes.APPS -> R.string.apps_title
+    SecurityRoutes.ACCOUNT -> R.string.account_title
+    SecurityRoutes.NOTIFICATIONS -> R.string.notifications_title
+    SecurityRoutes.INCIDENTS -> R.string.incidents_title
+    SecurityRoutes.FAMILY -> R.string.family_title
+    SecurityRoutes.OTP_PRIVACY -> R.string.otp_title
+    else -> R.string.home_title
 }
 
+/**
+ * Top bar. Main tabs show the shield mark and quick links to incidents (with a dot while any are
+ * open) and the account; sub-pages show a back arrow instead.
+ */
 @Composable
 private fun SecurityTopBar(
     title: String,
     showBack: Boolean,
     onBack: () -> Unit,
+    openIncidents: Int,
+    onIncidents: () -> Unit,
     onAccount: () -> Unit,
-    onNotifications: () -> Unit,
 ) {
-    Surface(color = MaterialTheme.colorScheme.background) {
+    val colors = MaterialTheme.colorScheme
+    Surface(modifier = Modifier.statusBarsPadding(), color = colors.background) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = SecuritySpacing.xs)
-                .height(64.dp),
+                .padding(start = SecuritySpacing.xs, end = SecuritySpacing.md)
+                .heightIn(min = 64.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (showBack) {
                 IconButton(onClick = onBack) {
-                    Icon(
-                        imageVector = Icons.Outlined.ArrowBack,
-                        contentDescription = stringResource(R.string.cd_back),
-                    )
+                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.cd_back))
                 }
             } else {
-                Icon(
-                    imageVector = Icons.Outlined.Security,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(start = SecuritySpacing.sm),
-                )
+                Box(
+                    Modifier
+                        .padding(start = SecuritySpacing.xs)
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(13.dp))
+                        .background(colors.primary.copy(alpha = 0.14f))
+                        .border(1.dp, colors.primary.copy(alpha = 0.35f), RoundedCornerShape(13.dp)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.Outlined.Shield, contentDescription = null, tint = colors.primary, modifier = Modifier.size(22.dp))
+                }
             }
             Text(
                 text = title,
                 modifier = Modifier
                     .weight(1f)
-                    .padding(start = SecuritySpacing.sm),
+                    .padding(start = SecuritySpacing.sm)
+                    .semantics { heading() },
                 style = MaterialTheme.typography.titleLarge,
-                maxLines = 1,
+                fontWeight = FontWeight.Bold,
+                maxLines = 2,
             )
-            IconButton(onClick = onNotifications) {
-                Icon(
-                    imageVector = Icons.Outlined.NotificationsNone,
-                    contentDescription = stringResource(R.string.cd_notifications),
+            if (!showBack) {
+                val incidentsLabel = stringResource(
+                    R.string.cd_open_incidents,
+                    if (openIncidents == 0) {
+                        stringResource(R.string.state_none_open)
+                    } else {
+                        pluralStringResource(R.plurals.incidents_open, openIncidents, openIncidents)
+                    },
                 )
-            }
-            IconButton(onClick = onAccount) {
-                Icon(
-                    imageVector = Icons.Outlined.AccountCircle,
-                    contentDescription = stringResource(R.string.cd_profile),
-                )
+                TopBarIcon(Icons.Outlined.Report, incidentsLabel, onIncidents, showDot = openIncidents > 0)
+                TopBarIcon(Icons.Outlined.AccountCircle, stringResource(R.string.cd_open_account), onAccount)
             }
         }
     }
 }
 
 @Composable
-private fun MainNavigationBar(
-    selectedRoute: String,
-    onSelect: (String) -> Unit,
-) {
-    NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
-        mainDestinations.forEach { destination ->
-            val label = stringResource(destination.label)
-            NavigationBarItem(
-                selected = destination.route == selectedRoute,
-                onClick = { onSelect(destination.route) },
-                icon = {
-                    Icon(
-                        imageVector = destination.icon,
-                        contentDescription = label,
-                    )
-                },
-                label = { Text(label, maxLines = 1) },
-            )
-        }
-    }
-}
-
-@Composable
-private fun MainNavigationRail(
-    selectedRoute: String,
-    onSelect: (String) -> Unit,
-) {
-    NavigationRail(
-        modifier = Modifier.width(88.dp),
-        containerColor = MaterialTheme.colorScheme.surface,
+private fun TopBarIcon(icon: ImageVector, label: String, onClick: () -> Unit, showDot: Boolean = false) {
+    val colors = MaterialTheme.colorScheme
+    val dot = LocalSecuritySemanticColors.current.critical
+    Box(
+        Modifier
+            .padding(start = SecuritySpacing.xs)
+            .size(44.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(colors.surface)
+            .border(1.dp, colors.outline, RoundedCornerShape(14.dp))
+            .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
     ) {
+        Icon(icon, contentDescription = null, modifier = Modifier.size(22.dp))
+        if (showDot) {
+            Box(
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(8.dp)
+                    .size(8.dp)
+                    .clip(CircleShape)
+                    .background(dot),
+            )
+        }
+    }
+}
+
+@Composable
+private fun navItemColors() = NavigationBarItemDefaults.colors(
+    selectedIconColor = MaterialTheme.colorScheme.primary,
+    selectedTextColor = MaterialTheme.colorScheme.primary,
+    indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
+    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+)
+
+@Composable
+private fun MainNavigationBar(selectedRoute: String, onSelect: (String) -> Unit) {
+    Column {
+        HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+        NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
+            mainDestinations.forEach { destination ->
+                val label = stringResource(destination.label)
+                val selected = destination.route == selectedRoute
+                NavigationBarItem(
+                    selected = selected,
+                    onClick = { onSelect(destination.route) },
+                    icon = { Icon(destination.icon, contentDescription = null) },
+                    label = { Text(label, maxLines = 1, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal) },
+                    colors = navItemColors(),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MainNavigationRail(selectedRoute: String, onSelect: (String) -> Unit) {
+    NavigationRail(modifier = Modifier.width(88.dp), containerColor = MaterialTheme.colorScheme.surface) {
         mainDestinations.forEach { destination ->
             val label = stringResource(destination.label)
             NavigationRailItem(
                 selected = destination.route == selectedRoute,
                 onClick = { onSelect(destination.route) },
-                icon = {
-                    Icon(
-                        imageVector = destination.icon,
-                        contentDescription = label,
-                    )
-                },
+                icon = { Icon(destination.icon, contentDescription = null) },
                 label = { Text(label, maxLines = 1) },
                 alwaysShowLabel = true,
+                colors = NavigationRailItemDefaults.colors(
+                    selectedIconColor = MaterialTheme.colorScheme.primary,
+                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                    indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
+                ),
             )
         }
     }

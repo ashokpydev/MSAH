@@ -1,4 +1,40 @@
+# Local development topology. Each AWS component proposed in the deployment architecture
+# has an open-source stand-in here so production can swap by configuration:
+#   WAF + public ALB  -> gateway (Caddy)             ECS services -> these Compose services
+#   RDS PostgreSQL    -> postgres (pgvector)          ElastiCache  -> redis (Valkey)
+#   SQS job queue     -> Celery on Valkey             S3           -> object-storage (SeaweedFS)
+#   Secrets Manager   -> .env (git-ignored)           CloudWatch   -> container logs (no metrics yet)
 services:
+  gateway:
+    image: caddy:2.11.9-alpine
+    command: ["caddy", "run", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile"]
+    volumes:
+      - ./configuration/gateway/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./configuration/gateway/routes.caddy:/etc/caddy/routes.caddy:ro
+    ports:
+      # The only published port, on this computer's loopback only (plain HTTP must not reach
+      # the network). Android emulator: http://10.0.2.2:${API_PORT}; USB phone: adb reverse.
+      # Phones on Wi-Fi use the HTTPS listener from docker-compose.lan.yml instead.
+      - "127.0.0.1:${API_PORT:-8000}:8080"
+    depends_on:
+      core-api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health/live"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+    read_only: true
+    tmpfs:
+      - /data
+      - /config
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    networks: [application, edge]
+
   core-api:
     build:
       context: ./backend
@@ -18,14 +54,22 @@ services:
       THREAT_INTELLIGENCE_API_KEY:
       LLM_API_KEY:
       EMBEDDING_API_KEY:
-    ports:
-      - "${API_PORT:-8000}:8000"
+      CELERY_BROKER_URL: ${CELERY_BROKER_URL:-}
+      OBJECT_STORAGE_ENABLED: ${OBJECT_STORAGE_ENABLED:-true}
+      OBJECT_STORAGE_ENDPOINT: ${OBJECT_STORAGE_ENDPOINT:-http://object-storage:8333}
+      OBJECT_STORAGE_REGION: ${OBJECT_STORAGE_REGION:-ap-south-1}
+      OBJECT_STORAGE_BUCKET: ${OBJECT_STORAGE_BUCKET:-application-private}
+      OBJECT_STORAGE_ACCESS_KEY_ID: ${OBJECT_STORAGE_ACCESS_KEY_ID:-local-development-access-key}
+      OBJECT_STORAGE_SECRET_ACCESS_KEY: ${OBJECT_STORAGE_SECRET_ACCESS_KEY:-local-development-only-change-me}
+    # Not published: the gateway is the only entry point.
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
       ai-service:
+        condition: service_healthy
+      object-storage:
         condition: service_healthy
     healthcheck:
       test:
@@ -137,6 +181,8 @@ services:
       ENVIRONMENT: ${ENVIRONMENT:-development}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      CELERY_BROKER_URL: ${CELERY_BROKER_URL:-}
+      DATABASE_URL: ${DATABASE_URL:-postgresql+asyncpg://application:local-development-only-change-me@postgres:5432/application}
     depends_on:
       postgres:
         condition: service_healthy
@@ -178,13 +224,15 @@ services:
     restart: unless-stopped
     networks: [application]
 
+  # Service name kept as "redis" so REDIS_URL values stay valid. Valkey (BSD-3-Clause) is
+  # protocol-compatible and is offered by Amazon ElastiCache, so production can switch to it.
   redis:
-    image: redis:7.4-alpine
+    image: valkey/valkey:8.1.12-alpine
     user: "999:1000"
-    entrypoint: ["/usr/local/bin/redis-server"]
+    entrypoint: ["/usr/local/bin/valkey-server"]
     command: ["--save", "", "--appendonly", "no"]
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ["CMD", "valkey-cli", "ping"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -194,11 +242,47 @@ services:
     restart: unless-stopped
     networks: [application]
 
+  # S3-compatible private storage (Apache-2.0). Stand-in for Amazon S3; the backend uses the
+  # standard S3 API, so production only changes OBJECT_STORAGE_* settings.
+  object-storage:
+    image: chrislusf/seaweedfs:4.54
+    # The image's unprivileged "seaweed" user owns /data.
+    user: "1000:1000"
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        umask 077;
+        printf '{"identities":[{"name":"application","credentials":[{"accessKey":"%s","secretKey":"%s"}],"actions":["Admin","Read","Write","List","Tagging"]}]}'
+        "$$S3_ACCESS_KEY_ID" "$$S3_SECRET_ACCESS_KEY" > /tmp/s3.json &&
+        exec weed server -dir=/data -ip=127.0.0.1 -ip.bind=0.0.0.0 -volume.max=8
+        -master.volumeSizeLimitMB=64 -s3 -s3.port=8333 -s3.config=/tmp/s3.json
+    environment:
+      S3_ACCESS_KEY_ID: ${OBJECT_STORAGE_ACCESS_KEY_ID:-local-development-access-key}
+      S3_SECRET_ACCESS_KEY: ${OBJECT_STORAGE_SECRET_ACCESS_KEY:-local-development-only-change-me}
+    volumes:
+      - object-storage-data:/data
+    tmpfs:
+      - /tmp
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8333/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+      start_period: 20s
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    networks: [application]
+
 volumes:
   postgres-data:
   ollama-data:
+  object-storage-data:
 
 networks:
   application:
     internal: true
+  # Only the gateway joins this network; it is what lets the published port work.
+  edge:
   ollama-egress:

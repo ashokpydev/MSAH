@@ -11,8 +11,11 @@ object SecurityRoutes {
     const val INCIDENTS = "incidents"
     const val FAMILY = "family"
     const val CHECK = "check"
-    const val REPORT = "report"
-    const val FEATURE = "feature/{featureId}"
-
-    fun feature(featureId: String): String = "feature/$featureId"
+    const val RESULT = "result"
+    const val QR = "qr"
+    const val CALLS = "calls"
+    const val DEVICE = "device"
+    const val NETWORK = "network"
+    const val APPS = "apps"
+    const val OTP_PRIVACY = "otp_privacy"
 }

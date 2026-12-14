@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="result_do_first">ముందుగా ఇది చేయండి</string>
+    <string name="result_highlight_legend">హైలైట్ చేసిన పదాలు కనుగొన్న హెచ్చరిక సంకేతాలు.</string>
+    <string name="check_hero_message">అనుమానాస్పద సందేశం వచ్చిందా?</string>
+    <string name="check_hero_link">లింక్ గురించి సందేహమా?</string>
+    <string name="check_hero_upi">ఎవరికైనా చెల్లించబోతున్నారా?</string>
+    <string name="check_try_example">ఉదాహరణ సందేశాన్ని ప్రయత్నించండి</string>
+    <string name="check_example_message">URGENT: మీ బ్యాంక్ ఖాతా ఈరోజు బ్లాక్ అవుతుంది. KYC ధృవీకరణ కోసం మీ ఫోన్‌కు వచ్చిన OTP పంపండి.</string>
+    <string name="calls_hero_on">కాల్ రక్షణ ఆన్‌లో ఉంది</string>
+    <string name="calls_hero_on_body">కాల్‌లు ఈ ఫోన్‌లోనే మీ జాబితాలతో సరిచూడబడతాయి.</string>
+    <string name="calls_hero_off">కాల్ రక్షణ ఆఫ్‌లో ఉంది</string>
+    <string name="calls_hero_off_body">మీరు బ్లాక్ చేసిన నంబర్ల నుండి వచ్చే కాల్‌లను స్క్రీన్ చేయడానికి దీన్ని ఆన్ చేయండి.</string>
+    <string name="calls_stat_blocked">బ్లాక్ చేసినవి</string>
+    <string name="calls_stat_allowed">అనుమతించినవి</string>
+    <string name="calls_stat_screened">స్క్రీన్ చేసినవి</string>
+    <string name="assistant_hero_title">సందేహమా? ముందు అడగండి.</string>
+    <string name="assistant_hero_body">మోసం గురించి అడగండి, లేదా తనిఖీ కోసం సందేశం, లింక్ లేదా UPI IDని పేస్ట్ చేయండి. జవాబులు ఈ ఫోన్‌లోని సమీక్షించిన మార్గదర్శకత నుంచి వస్తాయి, చాట్‌లు సేవ్ కావు.</string>
+    <string name="account_hero_title">మీ ఖాతా</string>
+    <string name="account_hero_body">ఐచ్ఛికం. ప్రతి రక్షణ ఫీచర్ సైన్ ఇన్ లేకుండానే పనిచేస్తుంది.</string>
+    <string name="incidents_none_body">ఎప్పుడైనా మోసం మీకు చేరితే, పై రికవరీ దశలను ప్రారంభించండి. అవి ఈ ఫోన్‌లో మాత్రమే సేవ్ అవుతాయి.</string>
+</resources>
