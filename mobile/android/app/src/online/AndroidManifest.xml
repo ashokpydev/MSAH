@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Online version only: self-hosted push alerts through a UnifiedPush distributor app
+    (for example ntfy) instead of Firebase Cloud Messaging. The connector library adds
+    WAKE_LOCK and its own receiver; the offline version includes none of this.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <application>
+        <service
+            android:name="org.example.mobile.push.AppPushService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="org.unifiedpush.android.connector.PUSH_EVENT" />
+            </intent-filter>
+        </service>
+    </application>
+</manifest>

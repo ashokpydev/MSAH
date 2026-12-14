@@ -9,6 +9,7 @@ import org.example.mobile.core.domain.account.AccountFailure
 import org.example.mobile.core.domain.account.AccountIdentifier
 import org.example.mobile.core.domain.account.AccountProfile
 import org.example.mobile.core.domain.account.AccountResult
+import org.example.mobile.core.domain.account.CodeDelivery
 import org.example.mobile.core.domain.account.VerificationChallenge
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -228,6 +229,8 @@ class AccountRepositoryTest {
         var refreshError: Exception? = null
         var logoutError: Exception? = null
         var deleteCode = 202
+        var delivery: String? = null
+        val pushCalls = mutableListOf<String>()
         var lastRegister: RegisterRequest? = null
         val rejectAccess = mutableSetOf<String>()
         val profileHeaders = mutableListOf<String>()
@@ -241,7 +244,7 @@ class AccountRepositoryTest {
         override suspend fun register(request: RegisterRequest): LoginChallengeResponse {
             registerError?.let { throw it }
             lastRegister = request
-            return LoginChallengeResponse("c1", "verification_required")
+            return LoginChallengeResponse("c1", "verification_required", delivery)
         }
 
         override suspend fun login(request: LoginRequest): LoginChallengeResponse {
@@ -277,6 +280,80 @@ class AccountRepositoryTest {
         override suspend fun deleteAccount(authorization: String): Response<Unit> =
             if (deleteCode in 200..299) Response.success(deleteCode, Unit)
             else Response.error(deleteCode, "".toResponseBody(null))
+
+        override suspend fun registerPush(authorization: String, request: PushEndpointRequest): Response<Unit> {
+            pushCalls += "register $authorization ${request.endpoint}"
+            return Response.success(201, Unit)
+        }
+
+        override suspend fun unregisterPush(authorization: String, endpoint: String?): Response<Unit> {
+            pushCalls += "unregister $authorization $endpoint"
+            return Response.success(204, Unit)
+        }
+    }
+
+    @Test
+    fun codeDeliveryIsReadFromTheChallenge() = runTest {
+        val api = FakeApi()
+        val repository = BackendAccountRepository(api, MemoryTokens())
+        api.delivery = "email"
+        assertEquals(
+            AccountResult.Success(VerificationChallenge("c1", CodeDelivery.EMAIL)),
+            repository.register(email, PASSWORD, "en-IN"),
+        )
+        api.delivery = "fixed_development_code"
+        assertEquals(
+            CodeDelivery.DEVELOPMENT_CODE,
+            (repository.register(email, PASSWORD, "en-IN") as AccountResult.Success).value.delivery,
+        )
+        api.delivery = "carrier_pigeon"
+        assertEquals(
+            CodeDelivery.UNKNOWN,
+            (repository.register(email, PASSWORD, "en-IN") as AccountResult.Success).value.delivery,
+        )
+    }
+
+    @Test
+    fun undeliverableCodeIsDistinguishedFromOtherServerErrors() = runTest {
+        val api = FakeApi()
+        val repository = BackendAccountRepository(api, MemoryTokens())
+        api.registerError = HttpException(
+            Response.error<Any>(
+                503,
+                """{"error":{"code":"CODE_DELIVERY_UNAVAILABLE","message":"x","request_id":"r"}}"""
+                    .toResponseBody(null),
+            ),
+        )
+        assertEquals(failure(AccountFailure.CODE_NOT_DELIVERED), repository.register(email, PASSWORD, "en-IN"))
+        api.loginError = HttpException(
+            Response.error<Any>(
+                503,
+                """{"error":{"code":"STORAGE_UNAVAILABLE","message":"x","request_id":"r"}}"""
+                    .toResponseBody(null),
+            ),
+        )
+        assertEquals(failure(AccountFailure.SERVER), repository.signIn(email, PASSWORD))
+    }
+
+    @Test
+    fun pushEndpointCallsUseTheSignedInSession() = runTest {
+        val api = FakeApi()
+        val repository = signedIn(api, MemoryTokens())
+        assertEquals(AccountResult.Success(Unit), repository.registerPushEndpoint("http://push.example/up1"))
+        assertEquals(AccountResult.Success(Unit), repository.unregisterPushEndpoint(null))
+        assertEquals(
+            listOf("register Bearer A1 http://push.example/up1", "unregister Bearer A1 null"),
+            api.pushCalls,
+        )
+    }
+
+    @Test
+    fun pushEndpointNeedsASession() = runTest {
+        val repository = BackendAccountRepository(FakeApi(), MemoryTokens())
+        assertEquals(
+            failure(AccountFailure.SESSION_EXPIRED),
+            repository.registerPushEndpoint("http://push.example/up1"),
+        )
     }
 
     private companion object {

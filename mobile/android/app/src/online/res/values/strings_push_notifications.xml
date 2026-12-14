@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Notification text for push alerts; online version only. -->
+    <string name="push_channel_name">Security alerts</string>
+    <string name="push_channel_description">Tells you when there is a new security alert for your account.</string>
+    <string name="push_title">New security alert</string>
+    <string name="push_body_incident">An incident on your account was updated. Open the app to see it.</string>
+    <string name="push_body_investigation">A check you asked for has finished. Open the app to see the result.</string>
+    <string name="push_body_account">There is news about your account. Open the app to see it.</string>
+    <string name="push_body_alert">Open the app to see the alert.</string>
+</resources>

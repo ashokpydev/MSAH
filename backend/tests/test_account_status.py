@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 import core_api.main as core
 from shared.auth import encode_access_token
 from shared.store import MemoryStore
+from shared.verification_codes import code_digest
 
 
 @pytest.fixture
@@ -23,7 +24,7 @@ def test_inactive_account_cannot_access_login_verify_or_refresh(account, status)
     token = encode_access_token(user.id)
     refresh, _ = memory.create_refresh_session(user.id)
     challenge = uuid4()
-    memory.challenges[challenge] = ("1234", user.email, None, user.locale)
+    memory.challenges[challenge] = (code_digest("1234"), user.email, None, user.locale)
     user.status = status
     with TestClient(core.create_app()) as client:
         assert (

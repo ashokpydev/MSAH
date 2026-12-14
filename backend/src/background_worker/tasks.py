@@ -16,11 +16,26 @@ def healthcheck() -> dict[str, str]:
 async def _store_result(
     user_id: UUID, investigation_id: UUID, status: str, result: dict[str, object]
 ) -> bool:
+    from shared.config import get_settings
     from shared.database import get_database_engine
-    from shared.postgres_repository import update_investigation_result
+    from shared.postgres_repository import (
+        list_push_endpoints,
+        persist_notification,
+        update_investigation_result,
+    )
+    from shared.push import send_wake_up
 
     try:
-        return await update_investigation_result(user_id, investigation_id, status, result)
+        stored = await update_investigation_result(user_id, investigation_id, status, result)
+        if stored:
+            payload = {"investigation_id": str(investigation_id)}
+            await persist_notification(user_id, "investigation", payload)
+            if get_settings().push_enabled:
+                try:
+                    await send_wake_up(await list_push_endpoints(user_id) or [], "investigation")
+                except Exception:
+                    logger.warning("push dispatch failed", extra={"event": "push_failed"})
+        return stored
     finally:
         # Each task runs in a fresh event loop; pooled connections must not outlive it.
         await get_database_engine().dispose()

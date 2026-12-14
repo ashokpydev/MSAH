@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- పుష్ అలర్ట్ నోటిఫికేషన్ టెక్స్ట్; ఆన్‌లైన్ వెర్షన్ మాత్రమే. -->
+    <string name="push_channel_name">భద్రతా అలర్ట్‌లు</string>
+    <string name="push_channel_description">మీ ఖాతాకు కొత్త భద్రతా అలర్ట్ ఉన్నప్పుడు తెలియజేస్తుంది.</string>
+    <string name="push_title">కొత్త భద్రతా అలర్ట్</string>
+    <string name="push_body_incident">మీ ఖాతాలోని ఒక సంఘటన అప్‌డేట్ అయింది. చూడటానికి యాప్‌ను తెరవండి.</string>
+    <string name="push_body_investigation">మీరు అడిగిన తనిఖీ పూర్తయింది. ఫలితం చూడటానికి యాప్‌ను తెరవండి.</string>
+    <string name="push_body_account">మీ ఖాతా గురించి కొత్త సమాచారం ఉంది. చూడటానికి యాప్‌ను తెరవండి.</string>
+    <string name="push_body_alert">అలర్ట్ చూడటానికి యాప్‌ను తెరవండి.</string>
+</resources>

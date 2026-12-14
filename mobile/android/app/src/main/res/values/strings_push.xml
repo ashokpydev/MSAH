@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Self-hosted push alerts (UnifiedPush). Notifications never contain alert details. -->
+    <string name="push_setting_title">Alerts on this phone</string>
+    <string name="push_setting_body">Uses a push app you choose, such as ntfy, instead of Google services. Alerts say only that something needs a look; details stay in the app.</string>
+    <string name="push_status_on">On</string>
+    <string name="push_status_connecting">Connecting…</string>
+    <string name="push_status_no_distributor">Install a UnifiedPush app such as ntfy, then try again.</string>
+    <string name="push_status_sign_in">Sign in to your account first.</string>
+    <string name="push_status_offline">Paused while Offline mode is on.</string>
+    <string name="push_status_failed">Couldn\'t turn on alerts. Try again later.</string>
+    <string name="push_status_permission">Allow notifications for this app to get alerts.</string>
+</resources>

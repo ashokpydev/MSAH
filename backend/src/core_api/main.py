@@ -9,8 +9,21 @@ from typing import Annotated
 from uuid import UUID, uuid4
 
 import httpx
-from fastapi import APIRouter, Depends, FastAPI, Header, HTTPException, Query, Request, Response
+from fastapi import (
+    APIRouter,
+    Depends,
+    FastAPI,
+    File,
+    Form,
+    Header,
+    HTTPException,
+    Query,
+    Request,
+    Response,
+    UploadFile,
+)
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+from starlette.concurrency import run_in_threadpool
 
 from shared import postgres_repository as repository
 from shared.assessments import (
@@ -34,10 +47,12 @@ from shared.cache import check_redis
 from shared.config import get_settings
 from shared.database import check_database
 from shared.errors import install_error_handlers
+from shared.file_scan import MAX_FILE_BYTES, VERDICT_RISK, load_yara_rules, scan_bytes
 from shared.health import check_dependencies
 from shared.incidents import incident_recovery_guidance
 from shared.investigations import INVESTIGATION_TYPES, run_investigation
 from shared.logging_config import configure_logging
+from shared.metrics import FILE_SCANS, install_metrics
 from shared.middleware import install_request_middleware
 from shared.object_storage import get_object_storage, user_prefix
 from shared.postgres_repository import (
@@ -56,13 +71,68 @@ from shared.postgres_repository import (
     revoke_refresh_session,
 )
 from shared.posture import assess_app_metadata, assess_device_posture, assess_network_posture
+from shared.push import send_wake_up, validate_endpoint
 from shared.request_ids import request_id_for
 from shared.risk import MODEL_VERSION
 from shared.store import User, store
+from shared.threat_feeds import canonical_url
+from shared.verification_codes import (
+    CodeDeliveryUnavailable,
+    code_digest,
+    code_matches,
+    deliver_code,
+    generate_code,
+)
 
 logger = logging.getLogger(__name__)
 
 REPORTS_PER_USER_PER_DAY = 20
+FILE_SCANS_PER_USER_PER_HOUR = 20
+_file_scan_times: dict[UUID, list[datetime]] = {}
+
+
+def _check_file_scan_quota(user_id: UUID) -> None:
+    """Per-user, per-process bound on file scans (ClamAV and YARA are CPU-heavy)."""
+    now = datetime.now(UTC)
+    with store.lock:
+        recent = [
+            moment
+            for moment in _file_scan_times.get(user_id, [])
+            if now - moment < timedelta(hours=1)
+        ]
+        if len(recent) >= FILE_SCANS_PER_USER_PER_HOUR:
+            raise HTTPException(status_code=429, detail="file scan limit reached")
+        recent.append(now)
+        _file_scan_times[user_id] = recent
+
+
+async def _notify(user_id: UUID, notification_type: str, payload_minimal: dict[str, str]) -> None:
+    """Record an owner notification and send a content-free push ping.
+
+    Push failures never fail the request: the notification stays readable through
+    ``GET /api/v1/notifications``.
+    """
+    notification = {
+        "id": str(uuid4()),
+        "user_id": str(user_id),
+        "type": notification_type,
+        "payload": payload_minimal,
+        "read_at": None,
+        "created_at": datetime.now(UTC).isoformat(),
+    }
+    with store.lock:
+        store.notifications.append(notification)
+        endpoints = list(store.push_endpoints.get(user_id, []))
+    await repository.persist_notification(
+        user_id, notification_type, payload_minimal, UUID(notification["id"])
+    )
+    if not get_settings().push_enabled:
+        return
+    durable = await repository.list_push_endpoints(user_id)
+    try:
+        await send_wake_up(sorted(set(endpoints) | set(durable or [])), notification_type)
+    except Exception:
+        logger.warning("push dispatch failed", extra={"event": "push_failed"})
 
 
 def _merge_by_id(durable: list[dict] | None, memory: list[dict], limit: int = 50) -> list[dict]:
@@ -110,7 +180,12 @@ async def _domain_reputation(url: str) -> ReputationHit | None:
     hostname, error = validate_public_url(url)
     if error or hostname is None:
         return None
-    row = await repository.find_reputation("domain", hostname.removeprefix("www."))
+    # Exact URL indicators (OpenPhish, URLhaus) first, then the exact host. Parent domains
+    # are not matched: a listed page on a shared host must not mark the whole host.
+    url_key = canonical_url(url)
+    row = await repository.find_reputation("url", url_key) if url_key else None
+    if row is None:
+        row = await repository.find_reputation("domain", hostname.removeprefix("www."))
     if row is None:
         return None
     return ReputationHit(
@@ -219,6 +294,12 @@ class ReputationRequest(BaseModel):
 
     number: str = Field(min_length=3, max_length=32)
     device_id: UUID | None = None
+
+
+class PushEndpointRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    endpoint: str = Field(min_length=8, max_length=512)
 
 
 class ReportRequest(BaseModel):
@@ -363,14 +444,16 @@ async def get_current_user(authorization: str | None = Header(default=None)) -> 
 CurrentUser = Annotated[UUID, Depends(get_current_user)]
 
 
-# Development verification challenges: fixed code, short life, limited attempts.
+# Verification challenges: short life, limited attempts, code kept only as an HMAC.
 CHALLENGE_TTL = timedelta(minutes=10)
 CHALLENGE_MAX_ATTEMPTS = 5
 
 
-def _issue_challenge(email: str | None, phone: str | None, locale: str) -> UUID:
+async def _issue_challenge(email: str | None, phone: str | None, locale: str) -> tuple[UUID, str]:
+    """Create a challenge and deliver its code. Returns (challenge id, delivery channel)."""
     now = datetime.now(UTC)
     challenge_id = uuid4()
+    code = generate_code()
     with store.lock:
         for stale in [
             key
@@ -379,9 +462,24 @@ def _issue_challenge(email: str | None, phone: str | None, locale: str) -> UUID:
         ]:
             store.challenges.pop(stale, None)
             store.challenge_meta.pop(stale, None)
-        store.challenges[challenge_id] = ("1234", email, phone, locale)
+        store.challenges[challenge_id] = (code_digest(code), email, phone, locale)
         store.challenge_meta[challenge_id] = (now, 0)
-    return challenge_id
+    try:
+        channel = await deliver_code(code, email, locale)
+    except CodeDeliveryUnavailable:
+        with store.lock:
+            store.challenges.pop(challenge_id, None)
+            store.challenge_meta.pop(challenge_id, None)
+        raise
+    return challenge_id, channel
+
+
+def _challenge_response(challenge_id: UUID, channel: str) -> dict[str, str]:
+    return {
+        "challenge_id": str(challenge_id),
+        "status": "verification_required",
+        "delivery": channel,
+    }
 
 
 def _cache_user(row: dict) -> User:
@@ -459,6 +557,8 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
     install_request_middleware(app)
+    # Added last so it wraps the other middleware and also counts rejected requests.
+    install_metrics(app, "core-api")
     install_error_handlers(app)
     # SRS section 13: every business endpoint is versioned under /api/v1.
     api = APIRouter(prefix="/api/v1")
@@ -527,8 +627,8 @@ def create_app() -> FastAPI:
             user.password_hash,
             user.locale,
         )
-        challenge_id = _issue_challenge(payload.email, payload.phone, payload.locale)
-        return {"challenge_id": str(challenge_id), "status": "verification_required"}
+        challenge_id, channel = await _issue_challenge(payload.email, payload.phone, payload.locale)
+        return _challenge_response(challenge_id, channel)
 
     @api.post("/auth/verify", tags=["auth"], dependencies=[Depends(require_development_identity)])
     async def verify(payload: VerifyRequest) -> dict[str, object]:
@@ -537,7 +637,7 @@ def create_app() -> FastAPI:
             challenge = store.challenges.get(payload.challenge_id)
             issued_at, failures = store.challenge_meta.get(payload.challenge_id, (now, 0))
             expired = challenge is None or now - issued_at > CHALLENGE_TTL
-            correct = not expired and hmac.compare_digest(payload.otp, challenge[0])
+            correct = not expired and code_matches(payload.otp, challenge[0])
             if expired or correct or failures + 1 >= CHALLENGE_MAX_ATTEMPTS:
                 # Single use on success; discarded once expired or out of attempts.
                 store.challenges.pop(payload.challenge_id, None)
@@ -588,8 +688,8 @@ def create_app() -> FastAPI:
         user = await _authenticate(payload.identifier, payload.password)
         if user is None:
             raise HTTPException(status_code=401, detail="invalid credentials")
-        challenge_id = _issue_challenge(user.email, user.phone, user.locale)
-        return {"challenge_id": str(challenge_id), "status": "verification_required"}
+        challenge_id, channel = await _issue_challenge(user.email, user.phone, user.locale)
+        return _challenge_response(challenge_id, channel)
 
     @api.post("/auth/refresh", tags=["auth"])
     async def refresh(payload: RefreshRequest) -> dict[str, str]:
@@ -633,6 +733,10 @@ def create_app() -> FastAPI:
             # The durable revoke is awaited outside the thread lock so the event loop is
             # never blocked while holding it.
             await revoke_refresh_session(session.id)
+            # A signed-out phone must stop receiving alerts for this account.
+            with store.lock:
+                store.push_endpoints.pop(session.user_id, None)
+            await repository.remove_push_endpoint(session.user_id, None)
         return Response(status_code=204)
 
     @api.get("/users/me", tags=["users"])
@@ -674,6 +778,7 @@ def create_app() -> FastAPI:
             ):
                 results[:] = [item for item in results if item["user_id"] != str(user_id)]
             store.entitlements.pop(user_id, None)
+            store.push_endpoints.pop(user_id, None)
             store.users.pop(user_id, None)
             store.consents = {
                 key: value for key, value in store.consents.items() if value.user_id != user_id
@@ -952,6 +1057,7 @@ def create_app() -> FastAPI:
             incident.status,
             incident.severity,
         )
+        await _notify(user_id, "incident", {"incident_id": str(incident.id)})
         return _incident_view(incident.__dict__)
 
     @api.get("/incidents", tags=["incidents"])
@@ -1246,7 +1352,11 @@ def create_app() -> FastAPI:
                 "qr_analysis": "deterministic_rules",
                 "upi_analysis": "deterministic_rules",
                 "call_reputation": "local_verified_indicators_only",
-                "external_threat_feeds": "not_configured",
+                "external_threat_feeds": (
+                    "free_feeds_enabled"
+                    if get_settings().enabled_threat_feeds
+                    else "not_configured"
+                ),
                 # Availability is decided per request; on failure chat falls back to rules.
                 "ai_assistant": "ai_service_with_deterministic_fallback",
             },
@@ -1433,6 +1543,88 @@ def create_app() -> FastAPI:
                 "VpnService implementation requires explicit product and Play policy approval."
             ),
         }
+
+    # --- Self-hosted push (ntfy + UnifiedPush) ------------------------------------------
+
+    @api.post("/push/endpoints", tags=["notifications"], status_code=201)
+    async def register_push_endpoint(
+        payload: PushEndpointRequest, user_id: CurrentUser
+    ) -> dict[str, str]:
+        if not get_settings().push_enabled:
+            raise HTTPException(status_code=503, detail="push notifications are not enabled")
+        endpoint = validate_endpoint(payload.endpoint)
+        if endpoint is None:
+            raise HTTPException(
+                status_code=422, detail="endpoint is not on the approved push server"
+            )
+        with store.lock:
+            endpoints = store.push_endpoints.setdefault(user_id, [])
+            if endpoint not in endpoints:
+                endpoints.insert(0, endpoint)
+                del endpoints[repository.MAX_PUSH_ENDPOINTS_PER_USER :]
+        await repository.add_push_endpoint(user_id, endpoint)
+        return {"status": "registered"}
+
+    @api.delete("/push/endpoints", tags=["notifications"], status_code=204)
+    async def unregister_push_endpoint(
+        user_id: CurrentUser,
+        endpoint: Annotated[str | None, Query(max_length=512)] = None,
+    ) -> Response:
+        with store.lock:
+            if endpoint is None:
+                store.push_endpoints.pop(user_id, None)
+            elif endpoint in store.push_endpoints.get(user_id, []):
+                store.push_endpoints[user_id].remove(endpoint)
+        await repository.remove_push_endpoint(user_id, endpoint)
+        return Response(status_code=204)
+
+    # --- File and APK scanning (ClamAV + YARA + manifest checks) -------------------------
+
+    @api.post("/files/scan", tags=["application-security"])
+    async def scan_file(
+        user_id: CurrentUser,
+        file: Annotated[UploadFile, File()],
+        consent: Annotated[bool, Form()] = False,
+    ) -> dict[str, object]:
+        settings = get_settings()
+        if not settings.file_scan_enabled:
+            raise HTTPException(status_code=503, detail="file scanning is not enabled")
+        if not consent:
+            raise HTTPException(
+                status_code=422, detail="explicit consent is required to scan a file"
+            )
+        _check_file_scan_quota(user_id)
+        data = await file.read(MAX_FILE_BYTES + 1)
+        await file.close()
+        if not data:
+            raise HTTPException(status_code=422, detail="the file is empty")
+        if len(data) > MAX_FILE_BYTES:
+            raise HTTPException(status_code=413, detail="the file is too large")
+        rules = await run_in_threadpool(load_yara_rules, settings.yara_rules_dir)
+        scan = await run_in_threadpool(
+            scan_bytes,
+            data,
+            clamav_host=settings.clamav_host,
+            clamav_port=settings.clamav_port,
+            yara_rules=rules,
+        )
+        del data
+        FILE_SCANS.labels(scan.verdict).inc()
+        risk_level, risk_score = VERDICT_RISK[scan.verdict]
+        # The file name is user content and is neither stored nor returned.
+        result = {
+            "id": str(uuid4()),
+            "user_id": str(user_id),
+            "kind": "file",
+            "risk_level": risk_level,
+            "risk_score": risk_score,
+            "created_at": datetime.now(UTC).isoformat(),
+            **scan.as_dict(),
+        }
+        stored = await _store_scan(user_id, "file", result, store.app_scan_results)
+        if scan.verdict in {"malicious", "suspicious"}:
+            await _notify(user_id, "security_alert", {"scan_id": result["id"]})
+        return {key: value for key, value in stored.items() if key != "user_id"}
 
     app.include_router(api)
     return app

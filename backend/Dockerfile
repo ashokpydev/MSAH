@@ -15,6 +15,7 @@ RUN uv sync --frozen --no-dev --no-install-project
 
 COPY src ./src
 COPY migrations ./migrations
+COPY rules ./rules
 COPY alembic.ini ./
 RUN uv sync --frozen --no-dev \
     && useradd --create-home --uid 10001 --shell /usr/sbin/nologin appuser

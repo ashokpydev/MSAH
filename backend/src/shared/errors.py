@@ -8,6 +8,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from shared.persistence_errors import PersistenceUnavailable
 from shared.request_ids import request_id_for
+from shared.verification_codes import CodeDeliveryUnavailable
 
 logger = logging.getLogger(__name__)
 
@@ -19,6 +20,17 @@ def install_error_handlers(app: FastAPI) -> None:
     ) -> JSONResponse:
         return _error_response(
             request, 503, "STORAGE_UNAVAILABLE", "The service is temporarily unavailable."
+        )
+
+    @app.exception_handler(CodeDeliveryUnavailable)
+    async def handle_code_delivery_error(
+        request: Request, exc: CodeDeliveryUnavailable
+    ) -> JSONResponse:
+        return _error_response(
+            request,
+            503,
+            "CODE_DELIVERY_UNAVAILABLE",
+            "A verification code could not be sent.",
         )
 
     @app.exception_handler(StarletteHTTPException)

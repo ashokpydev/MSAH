@@ -483,7 +483,7 @@ def assess_url(
         evidence.append(
             Evidence(
                 "domain_reputation",
-                f"Reputation source classifies domain as {reputation.classification}",
+                f"Reputation source classifies this site or link as {reputation.classification}",
                 reputation.source_id,
             )
         )

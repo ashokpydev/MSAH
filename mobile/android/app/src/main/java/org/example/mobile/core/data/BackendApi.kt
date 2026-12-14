@@ -6,6 +6,7 @@ import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.Header
 import retrofit2.http.POST
+import retrofit2.http.Query
 
 data class MessageAnalysisRequest(
     val text: String,
@@ -42,6 +43,8 @@ data class LoginRequest(
 data class LoginChallengeResponse(
     val challengeId: String,
     val status: String,
+    /** "email" or "fixed_development_code"; absent on older servers. */
+    val delivery: String? = null,
 )
 
 data class VerifyRequest(
@@ -57,6 +60,8 @@ data class RegisterRequest(
 )
 
 data class RefreshRequest(val refreshToken: String)
+
+data class PushEndpointRequest(val endpoint: String)
 
 data class ProfileResponse(
     val id: String,
@@ -105,4 +110,16 @@ interface BackendApi {
 
     @DELETE("/api/v1/users/me")
     suspend fun deleteAccount(@Header("Authorization") authorization: String): Response<Unit>
+
+    @POST("/api/v1/push/endpoints")
+    suspend fun registerPush(
+        @Header("Authorization") authorization: String,
+        @Body request: PushEndpointRequest,
+    ): Response<Unit>
+
+    @DELETE("/api/v1/push/endpoints")
+    suspend fun unregisterPush(
+        @Header("Authorization") authorization: String,
+        @Query("endpoint") endpoint: String?,
+    ): Response<Unit>
 }

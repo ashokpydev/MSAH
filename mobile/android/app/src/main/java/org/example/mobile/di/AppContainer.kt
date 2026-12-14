@@ -11,6 +11,8 @@ import org.example.mobile.core.data.IncidentRepository
 import org.example.mobile.core.data.SecureSessionTokenStore
 import org.example.mobile.core.domain.OfflineModeSetting
 import org.example.mobile.core.domain.account.AccountGateway
+import org.example.mobile.core.domain.push.PushRegistrar
+import org.example.mobile.push.PushModule
 
 class AppContainer(context: Context) {
     val securityRepository = AndroidSecurityRepository(context)
@@ -30,4 +32,7 @@ class AppContainer(context: Context) {
         tokens = SecureSessionTokenStore(context),
         offlineMode = { offlineMode.enabled.value },
     )
+
+    /** Self-hosted push alerts (UnifiedPush); a no-op in the offline-only version. */
+    val push: PushRegistrar = PushModule.create(context, account, offlineMode.enabled)
 }

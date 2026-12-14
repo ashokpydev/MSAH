@@ -18,6 +18,9 @@ class MetadataJsonFormatter(logging.Formatter):
             "duration_ms",
             "dependency",
             "error_type",
+            "source",
+            "outcome",
+            "verdict",
         )
         for field in safe_fields:
             value = getattr(record, field, None)

@@ -572,7 +572,10 @@ async def list_notifications(user_id: UUID, limit: int = 50) -> list[dict[str, A
 
 
 async def persist_notification(
-    user_id: UUID, notification_type: str, payload_minimal: dict[str, Any]
+    user_id: UUID,
+    notification_type: str,
+    payload_minimal: dict[str, Any],
+    notification_id: UUID | None = None,
 ) -> bool:
     try:
         engine = get_database_engine()
@@ -585,7 +588,7 @@ async def persist_notification(
                     """
                 ),
                 {
-                    "id": uuid4(),
+                    "id": notification_id or uuid4(),
                     "user_id": user_id,
                     "type": notification_type,
                     "payload": json.dumps(payload_minimal),
@@ -853,3 +856,82 @@ async def count_recent_reports(user_id: UUID, hours: int = 24) -> int | None:
     except Exception:
         _require_durable_storage()
         return None
+
+
+# --- Push endpoints (self-hosted UnifiedPush) -------------------------------------------------
+
+MAX_PUSH_ENDPOINTS_PER_USER = 5
+
+
+async def add_push_endpoint(user_id: UUID, endpoint: str) -> bool:
+    """Register an endpoint; keeps only the newest few per user."""
+    try:
+        engine = get_database_engine()
+        async with engine.begin() as connection:
+            await _set_owner(connection, user_id)
+            await connection.execute(
+                text(
+                    """
+                    INSERT INTO push_endpoints (id, user_id, endpoint, created_at)
+                    VALUES (:id, :user_id, :endpoint, :created_at)
+                    ON CONFLICT (user_id, endpoint) DO UPDATE SET created_at = EXCLUDED.created_at
+                    """
+                ),
+                {
+                    "id": uuid4(),
+                    "user_id": user_id,
+                    "endpoint": endpoint,
+                    "created_at": datetime.now(UTC),
+                },
+            )
+            await connection.execute(
+                text(
+                    """
+                    DELETE FROM push_endpoints
+                    WHERE user_id = :user_id AND id NOT IN (
+                        SELECT id FROM push_endpoints WHERE user_id = :user_id
+                        ORDER BY created_at DESC LIMIT :keep
+                    )
+                    """
+                ),
+                {"user_id": user_id, "keep": MAX_PUSH_ENDPOINTS_PER_USER},
+            )
+        return True
+    except Exception:
+        _require_durable_storage()
+        return False
+
+
+async def list_push_endpoints(user_id: UUID) -> list[str] | None:
+    try:
+        rows = await _owner_rows(
+            user_id,
+            "SELECT endpoint FROM push_endpoints WHERE user_id = :user_id ORDER BY created_at DESC",
+            {},
+        )
+        return [row["endpoint"] for row in rows]
+    except Exception:
+        _require_durable_storage()
+        return None
+
+
+async def remove_push_endpoint(user_id: UUID, endpoint: str | None) -> bool:
+    """Remove one endpoint, or all of the user's endpoints when ``endpoint`` is None."""
+    try:
+        engine = get_database_engine()
+        async with engine.begin() as connection:
+            await _set_owner(connection, user_id)
+            await connection.execute(
+                text(
+                    """
+                    DELETE FROM push_endpoints
+                    WHERE user_id = :user_id
+                      AND (CAST(:endpoint AS text) IS NULL OR endpoint = :endpoint)
+                    """
+                ),
+                {"user_id": user_id, "endpoint": endpoint},
+            )
+        return True
+    except Exception:
+        _require_durable_storage()
+        return False

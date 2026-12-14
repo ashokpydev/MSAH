@@ -39,3 +39,16 @@ cd mobile/android
   - Development sign-in still uses the fixed code `1234`, so anyone on the same Wi-Fi could create a test account.
   - Never forward port 8443 on the router, and never run this on a shared or public network.
   - If DHCP gives the PC a new IP, rerun the script and rebuild the app.
+
+## Optional free services (2026-12-14)
+
+`docker compose up -d` now also starts **Mailpit** (sign-in codes: <http://127.0.0.1:8025>). The rest are opt-in profiles:
+
+| Profile | Command | What it adds | Switch in `.env` |
+|---|---|---|---|
+| `monitoring` | `docker compose --profile monitoring up -d` | Prometheus + Grafana at <http://127.0.0.1:3000> | `GRAFANA_ADMIN_PASSWORD` |
+| `threat-feeds` | `docker compose --profile threat-feeds up -d` | Feed importer (the only backend container with internet access) | `THREAT_FEEDS_ENABLED`, `ABUSE_CH_AUTH_KEY` |
+| `file-scanning` | `docker compose --profile file-scanning up -d` | ClamAV (about 1 GB RAM; first start downloads signatures) | `FILE_SCAN_ENABLED=true` |
+| `push` | `docker compose --profile push up -d` | ntfy at `127.0.0.1:8090` (emulator: `10.0.2.2:8090`) | `PUSH_ENABLED=true`, `PUSH_ALLOWED_ENDPOINT_PREFIX`, `NTFY_BASE_URL` |
+
+After changing a switch, recreate `core-api` and `worker` (`docker compose up -d core-api worker`). Run `docker compose exec core-api alembic upgrade head` once for migration 0006. To use the old fixed code 1234, set `VERIFICATION_CODE_DELIVERY=fixed`. Read the feed licences in `engineering/free-service-alternatives.md` before enabling any feed.

@@ -3,7 +3,11 @@
 #   WAF + public ALB  -> gateway (Caddy)             ECS services -> these Compose services
 #   RDS PostgreSQL    -> postgres (pgvector)          ElastiCache  -> redis (Valkey)
 #   SQS job queue     -> Celery on Valkey             S3           -> object-storage (SeaweedFS)
-#   Secrets Manager   -> .env (git-ignored)           CloudWatch   -> container logs (no metrics yet)
+#   Secrets Manager   -> .env (git-ignored)           CloudWatch   -> Prometheus + Grafana (profile)
+# Free stand-ins for paid services (see documentation/engineering/free-service-alternatives.md):
+#   SMS/email OTP provider -> mailpit (local SMTP catcher)     FCM -> ntfy (profile "push")
+#   Threat feed licence    -> feed-importer (profile "threat-feeds", each feed opt-in)
+#   Paid file scanners     -> clamav + YARA (profile "file-scanning")
 services:
   gateway:
     image: caddy:2.11.9-alpine
@@ -61,6 +65,16 @@ services:
       OBJECT_STORAGE_BUCKET: ${OBJECT_STORAGE_BUCKET:-application-private}
       OBJECT_STORAGE_ACCESS_KEY_ID: ${OBJECT_STORAGE_ACCESS_KEY_ID:-local-development-access-key}
       OBJECT_STORAGE_SECRET_ACCESS_KEY: ${OBJECT_STORAGE_SECRET_ACCESS_KEY:-local-development-only-change-me}
+      VERIFICATION_CODE_DELIVERY: ${VERIFICATION_CODE_DELIVERY:-email}
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_FROM: ${SMTP_FROM:-no-reply@example.invalid}
+      FILE_SCAN_ENABLED: ${FILE_SCAN_ENABLED:-false}
+      CLAMAV_HOST: clamav
+      PUSH_ENABLED: ${PUSH_ENABLED:-false}
+      PUSH_ALLOWED_ENDPOINT_PREFIX: ${PUSH_ALLOWED_ENDPOINT_PREFIX:-http://10.0.2.2:8090}
+      PUSH_INTERNAL_BASE_URL: http://ntfy:80
+      THREAT_FEEDS_ENABLED: ${THREAT_FEEDS_ENABLED:-}
     # Not published: the gateway is the only entry point.
     depends_on:
       postgres:
@@ -70,6 +84,8 @@ services:
       ai-service:
         condition: service_healthy
       object-storage:
+        condition: service_healthy
+      mailpit:
         condition: service_healthy
     healthcheck:
       test:
@@ -183,6 +199,9 @@ services:
       REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
       CELERY_BROKER_URL: ${CELERY_BROKER_URL:-}
       DATABASE_URL: ${DATABASE_URL:-postgresql+asyncpg://application:local-development-only-change-me@postgres:5432/application}
+      PUSH_ENABLED: ${PUSH_ENABLED:-false}
+      PUSH_ALLOWED_ENDPOINT_PREFIX: ${PUSH_ALLOWED_ENDPOINT_PREFIX:-http://10.0.2.2:8090}
+      PUSH_INTERNAL_BASE_URL: http://ntfy:80
     depends_on:
       postgres:
         condition: service_healthy
@@ -275,10 +294,180 @@ services:
     restart: unless-stopped
     networks: [application]
 
+  # --- Free stand-ins for paid services ---------------------------------------------------
+
+  # Local SMTP catcher (MIT) for email verification codes. Nothing leaves this machine.
+  # Read the codes at http://127.0.0.1:8025.
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: "true"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "true"
+      MP_MAX_MESSAGES: "500"
+      MP_DISABLE_VERSION_CHECK: "true"
+    ports:
+      - "127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    networks: [application, edge]
+
+  # Metrics (Apache-2.0). Stand-in for CloudWatch metrics. Not published; view it in Grafana.
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    profiles: [monitoring]
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=7d
+    volumes:
+      - ./configuration/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9090/-/ready"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    networks: [application]
+
+  # Dashboards (AGPL-3.0, used unmodified as a separate service). Usage reporting, update
+  # checks and news feeds are switched off so it does not contact Grafana Labs.
+  grafana:
+    image: grafana/grafana:13.3.3
+    profiles: [monitoring]
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-local-development-only-change-me}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_ANALYTICS_FEEDBACK_LINKS_ENABLED: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+      GF_PLUGINS_PLUGIN_ADMIN_ENABLED: "false"
+    volumes:
+      - ./configuration/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./configuration/monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3000}:3000"
+    depends_on:
+      prometheus:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/api/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+      start_period: 20s
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    networks: [application, edge]
+
+  # Threat feed importer: the only backend container with internet egress. It downloads
+  # nothing unless THREAT_FEEDS_ENABLED lists a feed; it always loads operator CSV files
+  # from configuration/threat-feeds.
+  feed-importer:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    profiles: [threat-feeds]
+    command: ["python", "-m", "background_worker.feed_importer"]
+    environment:
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      DATABASE_URL: ${DATABASE_URL:-postgresql+asyncpg://application:local-development-only-change-me@postgres:5432/application}
+      THREAT_FEEDS_ENABLED: ${THREAT_FEEDS_ENABLED:-}
+      ABUSE_CH_AUTH_KEY: ${ABUSE_CH_AUTH_KEY:-}
+      THREAT_FEED_INTERVAL_MINUTES: ${THREAT_FEED_INTERVAL_MINUTES:-360}
+      THREAT_FEED_LOCAL_DIR: /feeds
+    volumes:
+      - ./configuration/threat-feeds:/feeds:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    networks: [application, feeds-egress]
+
+  # ClamAV daemon (GPL-2.0). freshclam inside the container downloads signatures from the
+  # ClamAV mirror, so this container has egress. Needs about 3 GB of memory.
+  clamav:
+    image: clamav/clamav:1.5.5
+    profiles: [file-scanning]
+    environment:
+      CLAMAV_NO_MILTERD: "true"
+    volumes:
+      - clamav-data:/var/lib/clamav
+    healthcheck:
+      test: ["CMD", "clamdcheck.sh"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 300s
+    restart: unless-stopped
+    networks: [application, clamav-egress]
+
+  # ntfy (Apache-2.0 / GPL-2.0) as a UnifiedPush distributor server: the stand-in for
+  # Firebase Cloud Messaging. Pushes carry no content (see backend/src/shared/push.py).
+  # The emulator reaches it at http://10.0.2.2:8090.
+  ntfy:
+    image: binwiederhier/ntfy:v2.38.4
+    profiles: [push]
+    command: ["serve"]
+    environment:
+      NTFY_BASE_URL: ${NTFY_BASE_URL:-http://10.0.2.2:8090}
+      NTFY_LISTEN_HTTP: ":80"
+      NTFY_BEHIND_PROXY: "false"
+      NTFY_ENABLE_SIGNUP: "false"
+      NTFY_ENABLE_LOGIN: "false"
+      NTFY_WEB_ROOT: disable
+      NTFY_CACHE_FILE: /var/cache/ntfy/cache.db
+      NTFY_CACHE_DURATION: 12h
+      NTFY_VISITOR_REQUEST_LIMIT_BURST: "60"
+    volumes:
+      - ntfy-cache:/var/cache/ntfy
+    ports:
+      - "127.0.0.1:${NTFY_PORT:-8090}:80"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --tries=1 -O - http://127.0.0.1:80/v1/health | grep -q '\"healthy\":true'"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    networks: [application, edge]
+
 volumes:
   postgres-data:
   ollama-data:
   object-storage-data:
+  prometheus-data:
+  grafana-data:
+  clamav-data:
+  ntfy-cache:
 
 networks:
   application:
@@ -286,3 +475,5 @@ networks:
   # Only the gateway joins this network; it is what lets the published port work.
   edge:
   ollama-egress:
+  feeds-egress:
+  clamav-egress:

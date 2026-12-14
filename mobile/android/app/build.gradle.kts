@@ -170,6 +170,9 @@ dependencies {
     implementation("androidx.camera:camera-lifecycle:$cameraX")
     implementation("androidx.camera:camera-view:$cameraX")
     implementation("com.google.zxing:core:3.5.4")
+    // Self-hosted push alerts (Apache-2.0), online version only: works with any UnifiedPush
+    // distributor such as ntfy, instead of Firebase Cloud Messaging.
+    "onlineImplementation"("org.unifiedpush.android:connector:3.3.6")
     implementation("com.squareup.retrofit2:retrofit:2.11.0")
     implementation("com.squareup.retrofit2:converter-gson:2.11.0")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")

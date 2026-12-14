@@ -59,6 +59,7 @@ import org.example.mobile.ui.components.PageHero
 import org.example.mobile.core.domain.account.AccountFailure
 import org.example.mobile.core.domain.account.AccountProfile
 import org.example.mobile.core.domain.account.AccountRules
+import org.example.mobile.core.domain.account.CodeDelivery
 import org.example.mobile.ui.components.LoadingState
 import org.example.mobile.ui.components.OfflineModeBanner
 import org.example.mobile.ui.components.SecurityCard
@@ -272,7 +273,20 @@ private fun VerificationCard(state: AccountUiState, actions: AccountActions, dev
                     state.failure == AccountFailure.INVALID_CODE -> {
                         { Text(failureMessage(state.failure)) }
                     }
-                    developmentServer -> {
+                    state.codeDelivery == CodeDelivery.EMAIL -> {
+                        {
+                            Text(
+                                stringResource(
+                                    if (developmentServer) {
+                                        R.string.account_code_email_dev
+                                    } else {
+                                        R.string.account_code_email
+                                    },
+                                ),
+                            )
+                        }
+                    }
+                    developmentServer && state.codeDelivery != CodeDelivery.EMAIL -> {
                         { Text(stringResource(R.string.account_dev_code)) }
                     }
                     else -> null
@@ -478,6 +492,7 @@ private fun failureMessage(failure: AccountFailure): String = stringResource(
         AccountFailure.INVALID_CODE -> R.string.account_error_code
         AccountFailure.CODE_EXPIRED -> R.string.account_error_code_expired
         AccountFailure.SESSION_EXPIRED -> R.string.account_error_session
+        AccountFailure.CODE_NOT_DELIVERED -> R.string.account_error_code_not_delivered
         AccountFailure.SERVER -> R.string.account_error_server
     },
 )

@@ -29,3 +29,21 @@ The register below is a major-dependency baseline. It is not a legal approval or
 - **Removed** `com.google.mlkit:barcode-scanning:17.3.0`. Its merged manifest added Google `datatransport` usage logging, which conflicts with Offline mode and the offline-only build. Replaced by ZXing core 3.5.4.
 - **Removed** `com.squareup.okhttp3:logging-interceptor:4.12.0`. It was declared but unused, and HTTP body logging risks writing tokens to logs.
 - **Verified.** The merged release manifests of both flavours contain no `datatransport`, `firebase` or `mlkit` entries. `aapt dump permissions` shows no `INTERNET` permission in the offline APK.
+
+## 2026-12-14 Free alternatives to paid services
+
+Versions checked on PyPI, Docker Hub and Maven Central on 2026-12-14. Licences are as published upstream; legal review not completed.
+
+| Technology | Version | Purpose | Licence | Replaces | Notes |
+|---|---|---|---|---|---|
+| prometheus-client (Python) | 0.26.0 | Service metrics | Apache-2.0 AND BSD-2-Clause | CloudWatch metrics | Route-template labels only |
+| Prometheus | `prom/prometheus:v3.17.0` | Metrics store | Apache-2.0 | CloudWatch | Profile `monitoring`, internal only |
+| Grafana | `grafana/grafana:13.3.3` | Dashboards | AGPL-3.0 | CloudWatch dashboards | Unmodified separate service; reporting and update checks off |
+| Mailpit | `axllent/mailpit:v1.35.1` | Local SMTP catcher | MIT | SMS/OTP provider (development) | Version check off |
+| yara-python | 4.5.4 | Rule-based file matching | Apache-2.0 (YARA: BSD-3-Clause) | Paid scanners | Rules in `backend/rules/` |
+| apkInspector | 1.4.0 | APK manifest decoding | Apache-2.0 | Paid APK analysis | No dependencies; Androguard rejected (pulls IPython and 13 others) |
+| ClamAV | `clamav/clamav:1.5.5` | Antivirus engine | GPL-2.0 | Paid scanners | Profile `file-scanning`; freshclam has egress |
+| ntfy | `binwiederhier/ntfy:v2.38.4` | UnifiedPush server | Apache-2.0 / GPL-2.0 | Firebase Cloud Messaging | Profile `push`; no auth/TLS in development |
+| UnifiedPush connector (Android) | `org.unifiedpush.android:connector:3.3.6` | Push client | Apache-2.0 | Firebase Cloud Messaging | Online version only; brings Google Tink 1.24.0 (Apache-2.0) and WAKE_LOCK |
+
+Feeds (data, not code): Phishing.Database (MIT), abuse.ch URLhaus/ThreatFox (abuse.ch Terms of Use, not-for-profit), OpenPhish Community (personal, non-commercial). See `engineering/free-service-alternatives.md`.

@@ -96,7 +96,7 @@
     <string name="network_other">ఇతర నెట్‌వర్క్</string>
     <string name="network_offline">ఆఫ్‌లైన్</string>
     <string name="network_unknown">తెలియదు</string>
-    <string name="privacy_permissions_summary">అనుమతులు: కెమెరా (మీరు అనుమతించిన తర్వాత QR స్కాన్ చేసేటప్పుడు మాత్రమే), నెట్‌వర్క్ స్థితి (కనెక్షన్ రకం, Wi-Fi భద్రత), కాల్ స్క్రీనింగ్ పాత్ర (మీరు ఆన్ చేస్తేనే). SMS, కాంటాక్ట్‌లు, కాల్ లాగ్, లొకేషన్ ఎప్పుడూ అడగబడవు.</string>
+    <string name="privacy_permissions_summary">అనుమతులు: కెమెరా (మీరు అనుమతించిన తర్వాత QR స్కాన్ చేసేటప్పుడు మాత్రమే), నెట్‌వర్క్ స్థితి (కనెక్షన్ రకం, Wi-Fi భద్రత), కాల్ స్క్రీనింగ్ పాత్ర (మీరు ఆన్ చేస్తేనే), నోటిఫికేషన్‌లు (ఆన్‌లైన్ వెర్షన్‌లో మాత్రమే, సైన్ ఇన్ చేసిన తర్వాత అలర్ట్‌లు ఆన్ చేసినప్పుడు అడుగుతుంది). SMS, కాంటాక్ట్‌లు, కాల్ లాగ్, లొకేషన్ ఎప్పుడూ అడగబడవు.</string>
     <string name="error_title">ఒక అంశాన్ని పరిశీలించాలి</string>
     <string name="action_continue">కొనసాగించండి</string>
     <string name="action_back">వెనక్కి</string>

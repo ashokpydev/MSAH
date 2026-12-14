@@ -82,6 +82,9 @@ import org.example.mobile.ui.navigation.SecurityRoutes
 import org.example.mobile.ui.state.SecurityAppUiState
 import org.example.mobile.ui.theme.LocalSecuritySemanticColors
 import org.example.mobile.ui.theme.SecuritySpacing
+import androidx.compose.ui.platform.LocalContext
+import org.example.mobile.SecurityApplication
+import org.example.mobile.ui.components.PushAlertsSetting
 
 @Composable
 fun SettingsScreen(
@@ -141,6 +144,8 @@ fun SettingsScreen(
                 onChange = onOfflineModeChange,
                 locked = state.offlineLocked,
             )
+            val push = (LocalContext.current.applicationContext as? SecurityApplication)?.container?.push
+            if (push != null && !state.offlineLocked) PushAlertsSetting(push)
             Text(stringResource(R.string.settings_protection_mode), style = MaterialTheme.typography.titleSmall)
             NoteText(stringResource(R.string.settings_protection_mode_body))
             val accountServer = BuildConfig.BACKEND_BASE_URL.isNotBlank()

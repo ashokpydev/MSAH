@@ -324,3 +324,31 @@ Still approval-gated, not implemented
   - Connected tests on the emulator: 11 run, 0 failures, 1 skipped for each version.
   - Light and dark screenshots reviewed on the emulator. Both versions were reinstalled on the phone with the LAN backend settings.
 - **Not verified:** the Telugu string "Try asking", the Telugu and large-font layouts of the segmented selectors, and the phone screens for this round.
+
+## 2026-12-14 Free alternatives to paid services
+
+- **Request:** find an alternative for every licensed and paid service and implement it. Owner choices (2026-12-14): build monitoring, email codes, file/APK scanning and self-hosted push. Build adapters for all free feeds but keep each off until enabled. Document and keep mocks where no free option exists (SMS OTP in India, Play Billing, phone reputation).
+- **Implemented:**
+  - Prometheus + Grafana (profile `monitoring`).
+  - Email verification codes with Mailpit (Compose default `email`).
+  - Free threat-feed importer and operator CSV loader (profile `threat-feeds`; `phishing_database`, `urlhaus`, `threatfox`, `openphish`).
+  - `/api/v1/files/scan` with ClamAV, YARA and APK manifest checks (profile `file-scanning`).
+  - ntfy + UnifiedPush push alerts (profile `push`; Android online version only).
+  - Migration `0006_free_service_alternatives`.
+  - Details, licences and switches are in `free-service-alternatives.md`.
+- **Licence findings:**
+  - OpenPhish Community is personal, non-commercial only.
+  - abuse.ch is not-for-profit; commercial use may need a paid subscription, and its data must not be used to train AI.
+  - Phishing.Database is MIT.
+  - Grafana (AGPL-3.0) and ClamAV (GPL-2.0) run unmodified as separate services; distribution needs legal review.
+- **Verification:**
+  - Backend: 233 tests passed.
+  - Live Compose checks of every new service passed (see TEST_RESULTS).
+  - Android: 125 unit tests per version; lint 0 errors / 23 warnings; 11 connected tests per version on the emulator.
+- **Not done:**
+  - Device push with a distributor app.
+  - Live abuse.ch/OpenPhish runs.
+  - Tracing and alerting.
+  - OpenTofu and OpenBao.
+  - TLS/auth for ntfy and Mailpit.
+  - Production enablement of email sign-in (identity routes remain development-only).

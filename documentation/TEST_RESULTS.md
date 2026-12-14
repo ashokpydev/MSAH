@@ -288,3 +288,35 @@ Observed, not app defects:
 | `./gradlew :app:lintOnlineDebug :app:lintOfflineDebug` | 0 errors, 23 warnings each (lint analysis was up to date in Gradle, so inputs are unchanged since the last lint run) |
 | `ANDROID_SERIAL=emulator-5554 ./gradlew :app:connectedOnlineDebugAndroidTest :app:connectedOfflineDebugAndroidTest` (AVD `sentrynet_test`, API 33) | 11 run, 0 failures, 1 skipped for each version (the skip is the other version's test). |
 | Physical phone V2025 (`a7e230d`, Android 13): `ANDROID_SERIAL=a7e230d ./gradlew :app:installOnlineDebug :app:installOnlineDebugAndroidTest :app:installOfflineDebug :app:installOfflineDebugAndroidTest -PbackendBaseUrl=https://192.168.1.3:8443 -PbackendCa=dev-ca/lan-root.crt`, then `adb shell am instrument -w -r <package>.test/androidx.test.runner.AndroidJUnitRunner` for each version | `OK (11 tests)` for each version, with 1 assumption skip each (the other version's test). The tests were run without Gradle's connected task, so the apps were not uninstalled and their data was kept. Both versions now carry the current code and the LAN HTTPS backend settings |
+
+## 2026-12-14 free alternatives to paid services
+
+| Command | Result |
+| --- | --- |
+| `docker run --rm --network none … msah-core-api … pytest -p no:cacheprovider` (dev tools in a reusable `msah-test-venv` volume) | 233 passed (168 before; 65 new: `test_threat_feeds.py` 27, `test_file_scan_and_push.py` 30, `test_free_alternatives_auth_metrics.py` 8) |
+| `ruff check src tests`; `ruff format --check src tests migrations` | All checks passed; 64 files formatted |
+| `uv lock` in a `python:3.12-slim-bookworm` container | Added only apkinspector 1.4.0, prometheus-client 0.26.0, yara-python 4.5.4 |
+| `docker compose config --quiet`, with and without all four new profiles | Valid |
+| `caddy validate` for `Caddyfile` and `Caddyfile.lan` (with `LAN_HOST` set) | Valid |
+| `docker compose exec core-api alembic upgrade head` | `0006_free_service_alternatives (head)` |
+| Live: register through the gateway with `VERIFICATION_CODE_DELIVERY=email` | 202 `delivery: email`; 6-digit code found in Mailpit; `1234` rejected (422); real code verified. Core API logs contain no email address. |
+| Live: `GET /metrics` through the gateway | 404 (internal only) |
+| Live: profile `monitoring` | Prometheus healthy; Grafana query returned per-route counters; "Application overview" dashboard provisioned |
+| Live: profile `push`, `PUSH_ENABLED=true` | Endpoint registered (201); `http://169.254.169.254/…` rejected (422); creating an incident delivered `{"v":1,"type":"incident"}` to the ntfy topic and nothing else |
+| Live: `THREAT_FEEDS_ENABLED=phishing_database`, `feed-importer --once` | phish.co.za returned 503, so the GitHub copy was made primary (mirror fallback added and tested); 392,617 domains imported; `threat_sources` row records the MIT licence; a listed domain's URL check included `phishing_database` evidence. Temporary local test CSV and its rows were removed afterwards. |
+| Live: profile `file-scanning`, `FILE_SCAN_ENABLED=true` | ClamAV loaded about 3.6 million signatures (about 1 GB RAM). EICAR: `malicious` from ClamAV and YARA. Text and 3 MB random files: `unknown`, status `completed`. Missing consent: 422. 90 MB debug APK rejected at the gateway (over 21 MB). A 13.7 KB archive with the app's real binary manifest: `apk`, package decoded, all engines ok. |
+| `./gradlew :app:testOnlineDebugUnitTest :app:testOfflineDebugUnitTest` | 125 tests, 0 failures each (117 before) |
+| `./gradlew :app:assembleOnlineDebug :app:assembleOfflineDebug :app:lintOnlineDebug :app:lintOfflineDebug` | Built; lint 0 errors, 23 warnings each (unchanged) |
+| `aapt dump permissions` on both debug APKs | Online: INTERNET, POST_NOTIFICATIONS, WAKE_LOCK, UnifiedPush components present. Offline: none of these, and no UnifiedPush components. |
+| `ANDROID_SERIAL=emulator-5554 ./gradlew :app:connectedOnlineDebugAndroidTest :app:connectedOfflineDebugAndroidTest` (AVD `sentrynet_test`, API 33) | 11 run, 0 failures, 1 skipped each (the other version's test) |
+
+Not run: push on a device with a UnifiedPush distributor installed; live abuse.ch and OpenPhish imports; physical phone.
+
+**Visual review and fixes (emulator, online debug build).** The Settings alerts row, the email-code verify screen (masked address, local mail viewer hint) and the signed-in account card were checked by screenshot. Two problems were found and fixed: (1) the alerts switch asked for notification permission before checking sign-in; `PushRegistrar.readyToEnable()` now checks offline mode and sign-in first, and the permission is asked only after both pass. (2) The Privacy permissions text (EN/TE) did not mention notifications; it now does.
+
+| Command / check | Result |
+|---|---|
+| `./gradlew :app:testOnlineDebugUnitTest :app:testOfflineDebugUnitTest :app:lintOnlineDebug :app:lintOfflineDebug` | 125 tests, 0 failures each; lint 0 errors, 23 warnings each (unchanged) |
+| Emulator, app data cleared, signed out, notification permission revoked: tap "Alerts on this phone" | No permission dialog; "Sign in to your account first." shown. Privacy text lists notifications |
+
+Not rerun after this fix: connected tests; the signed-in path with a UnifiedPush distributor installed.

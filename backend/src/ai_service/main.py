@@ -27,6 +27,7 @@ from ai_service.schemas import (
 from shared.config import get_settings
 from shared.errors import install_error_handlers
 from shared.logging_config import configure_logging
+from shared.metrics import install_metrics
 from shared.middleware import install_request_middleware
 from shared.request_ids import request_id_for
 
@@ -84,6 +85,8 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
     install_request_middleware(app)
+    # Added last so it wraps the other middleware and also counts rejected requests.
+    install_metrics(app, "ai-service")
     install_error_handlers(app)
 
     @app.middleware("http")

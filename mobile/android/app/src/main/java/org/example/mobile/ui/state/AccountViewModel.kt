@@ -17,6 +17,7 @@ import org.example.mobile.core.domain.account.AccountIdentifier
 import org.example.mobile.core.domain.account.AccountProfile
 import org.example.mobile.core.domain.account.AccountResult
 import org.example.mobile.core.domain.account.AccountRules
+import org.example.mobile.core.domain.account.CodeDelivery
 import org.example.mobile.core.domain.account.VerificationChallenge
 import org.example.mobile.di.AppContainer
 
@@ -37,6 +38,8 @@ data class AccountUiState(
     val notice: AccountNotice? = null,
     /** Masked identifier the verification code was requested for. */
     val pendingIdentifier: String? = null,
+    /** How the pending code was delivered, so the screen can say where to find it. */
+    val codeDelivery: CodeDelivery? = null,
     /** Offline mode pauses every account request; nothing is sent to the server. */
     val offlineMode: Boolean = false,
     /** Offline-only build: accounts are not part of this version at all. */
@@ -75,7 +78,7 @@ class AccountViewModel(
                             notice = null,
                             stage = AccountStage.SIGNED_OUT,
                             profile = null,
-                            pendingIdentifier = null,
+                            pendingIdentifier = null, codeDelivery = null,
                         )
                     }
                 } else {
@@ -129,6 +132,7 @@ class AccountViewModel(
                             busy = false,
                             stage = AccountStage.VERIFY,
                             pendingIdentifier = AccountRules.mask(identifier.value),
+                            codeDelivery = result.value.delivery,
                         )
                     }
                 }
@@ -173,7 +177,7 @@ class AccountViewModel(
     fun cancelVerification() {
         challenge = null
         _state.update {
-            it.copy(stage = AccountStage.SIGNED_OUT, pendingIdentifier = null, failure = null, busy = false)
+            it.copy(stage = AccountStage.SIGNED_OUT, pendingIdentifier = null, codeDelivery = null, failure = null, busy = false)
         }
     }
 
@@ -222,7 +226,7 @@ class AccountViewModel(
                     profile = result.value,
                     failure = null,
                     notice = notice,
-                    pendingIdentifier = null,
+                    pendingIdentifier = null, codeDelivery = null,
                 )
             }
             is AccountResult.Failure -> handleSessionFailure(result.reason)
@@ -247,7 +251,7 @@ class AccountViewModel(
         profile = null,
         failure = null,
         notice = notice,
-        pendingIdentifier = null,
+        pendingIdentifier = null, codeDelivery = null,
     )
 
     private fun startWork() {

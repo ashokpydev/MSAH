@@ -24,3 +24,12 @@ FastAPI generates `/openapi.json` from the implementation. Health routes are unv
 The Android app in this build does not call these endpoints for protection features; it runs the mirrored rule engine on-device.
 
 Protected routes require `Authorization: Bearer <access-token>`. Report and investigation writes require `Idempotency-Key`. Errors use a correlated JSON error object and generic messages.
+
+## 2026-12-14 additions
+
+- `POST /api/v1/auth/register` and `POST /api/v1/auth/login` responses add `delivery`: `email` or `fixed_development_code`. If a code cannot be sent, the response is 503 with error code `CODE_DELIVERY_UNAVAILABLE`.
+- `POST /api/v1/files/scan` (authenticated, multipart): field `file` (at most 20 MB) and `consent=true`. It returns `verdict` (`malicious`, `suspicious` or `unknown`), `status` (`completed` or `incomplete`), `risk_level`, `risk_score`, `sha256`, `size`, `file_type`, `engines`, `findings`, `package_name` and `sensitive_permissions`. Errors: 503 when scanning is disabled, 422 without consent or for an empty file, 413 for an oversized file, 429 after 20 scans in an hour.
+- `POST /api/v1/push/endpoints` (authenticated): `{"endpoint": "<UnifiedPush URL>"}` returns 201. It returns 422 if the endpoint is not on the approved push server, and 503 if push is disabled.
+- `DELETE /api/v1/push/endpoints[?endpoint=…]` (authenticated) returns 204. Without `endpoint`, it removes all of the account's endpoints. Logout also removes them.
+- Push body sent to the endpoint: `{"v":1,"type":"incident|investigation|security_alert|account"}`. It never contains content.
+- `GET /metrics` on `core-api:8000` and `ai-service:8001` is internal to the Compose network. The gateway does not route it.

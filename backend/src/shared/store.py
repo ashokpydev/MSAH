@@ -80,6 +80,7 @@ class MemoryStore:
         self.incidents: dict[UUID, Incident] = {}
         self.reputation_reports: list[dict] = []
         self.notifications: list[dict] = []
+        self.push_endpoints: dict[UUID, list[str]] = {}
         self.refresh_tokens: dict[str, UUID] = {}
         self.challenges: dict[UUID, tuple[str, str | None, str | None, str]] = {}
         # Issue time and failed attempts per challenge; absent means fresh with no failures.

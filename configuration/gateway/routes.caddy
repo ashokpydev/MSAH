@@ -2,7 +2,14 @@
 # so the plain loopback listener and the LAN HTTPS listener can never drift apart.
 (api_routes) {
 	# Access logging is off: request paths and bodies can contain user content.
-	request_body {
+	# File scanning accepts uploads up to 20 MB (the API enforces the exact limit);
+	# every other route keeps the 1 MB limit.
+	@file_scan path /api/v1/files/scan
+	request_body @file_scan {
+		max_size 21MB
+	}
+	@not_file_scan not path /api/v1/files/scan
+	request_body @not_file_scan {
 		max_size 1MB
 	}
 

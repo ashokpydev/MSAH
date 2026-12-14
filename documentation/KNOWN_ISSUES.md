@@ -81,3 +81,16 @@ Backend lint/format defects repaired; all 43 files pass Ruff checks. Android bui
 - Both flavours share the placeholder application ID. The offline flavour uses `org.example.mobile.offline`. Final IDs need approval with the product name.
 - Debug builds of the online flavour still allow cleartext to the local development gateway only (`src/debug`). Release builds allow no cleartext, and there is no approved production endpoint yet.
 - Telugu Offline mode strings need native-speaker review.
+
+## 2026-12-14 Free alternatives to paid services
+
+- **OpenPhish** Community terms allow only personal, non-commercial use. The adapter exists but must stay off for a commercial product.
+- **abuse.ch** (URLhaus, ThreatFox) terms are not-for-profit. Commercial use may need a paid Spamhaus subscription. Neither feed was run live (no account key).
+- The URLhaus CSV column layout is visible only after login. The parser finds the URL column by header name and falls back to the third column. Check it against a real export before relying on it.
+- Feed confidence values and the YARA Android heuristics are uncalibrated.
+- ClamAV needs about 1 GB of memory once loaded and several minutes on first start. Until it is ready, scans report `incomplete`.
+- ntfy and Mailpit run without TLS or authentication. They are for a development machine only.
+- Push has not been tested on a device with a distributor app (such as ntfy) installed.
+- Phone-only accounts cannot receive email codes. With `VERIFICATION_CODE_DELIVERY=email` they get `CODE_DELIVERY_UNAVAILABLE`. SMS has no free alternative in India.
+- Grafana is AGPL-3.0 and ClamAV is GPL-2.0. Both run unmodified as separate services, but distribution needs a licence review.
+- Tracing (OpenTelemetry), alert rules and worker metrics are not implemented.

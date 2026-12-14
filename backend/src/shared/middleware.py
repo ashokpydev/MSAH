@@ -9,6 +9,9 @@ from shared.request_ids import _SAFE_REQUEST_ID
 
 logger = logging.getLogger("http")
 _REQUESTS: dict[str, deque[float]] = defaultdict(deque)
+DEFAULT_MAX_BODY_BYTES = 32 * 1024
+# Routes that accept uploads; each route still enforces its own exact limit.
+MAX_BODY_BYTES_BY_PATH = {"/api/v1/files/scan": 21 * 1024 * 1024}
 
 
 def install_request_middleware(app: FastAPI) -> None:
@@ -19,7 +22,8 @@ def install_request_middleware(app: FastAPI) -> None:
         content_length = request.headers.get("content-length")
         if content_length:
             try:
-                if int(content_length) > 32 * 1024:
+                limit = MAX_BODY_BYTES_BY_PATH.get(request.url.path, DEFAULT_MAX_BODY_BYTES)
+                if int(content_length) > limit:
                     request_id = str(uuid4())
                     request.state.request_id = request_id
                     return JSONResponse(

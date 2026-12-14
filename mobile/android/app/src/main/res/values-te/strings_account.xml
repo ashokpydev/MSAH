@@ -19,6 +19,8 @@
     <string name="account_dev_title">డెవలప్‌మెంట్ సర్వర్</string>
     <string name="account_dev_body">ఖాతాలు మీ స్థానిక డెవలప్‌మెంట్ సర్వర్‌లో మాత్రమే ఉంటాయి. పరీక్ష వివరాలు వాడండి, నిజమైన పాస్‌వర్డ్ ఎప్పుడూ వాడకండి.</string>
     <string name="account_dev_code">డెవలప్‌మెంట్ సర్వర్ కోడ్ పంపదు. 1234 నమోదు చేయండి.</string>
+    <string name="account_code_email">మేము మీకు 6 అంకెల కోడ్‌ను ఇమెయిల్ చేశాము. ఇది 10 నిమిషాల్లో గడువు ముగుస్తుంది. దీన్ని ఎవరితోనూ పంచుకోవద్దు.</string>
+    <string name="account_code_email_dev">డెవలప్‌మెంట్ సర్వర్: కోడ్ సర్వర్ కంప్యూటర్‌లోని లోకల్ మెయిల్ వ్యూయర్ http://127.0.0.1:8025 లో ఉంది.</string>
     <string name="account_signed_in">సైన్ ఇన్ అయ్యారు</string>
     <string name="account_email">ఈమెయిల్</string>
     <string name="account_phone">మొబైల్ నంబర్</string>
@@ -42,6 +44,7 @@
     <string name="account_error_code_expired">ఆ కోడ్ ఇక చెల్లదు. కొత్త కోడ్ కోసం సైన్ ఇన్ చేయండి.</string>
     <string name="account_error_session">మీ సెషన్ ముగిసింది. దయచేసి మళ్లీ సైన్ ఇన్ చేయండి.</string>
     <string name="account_error_server">సర్వర్ దీన్ని పూర్తి చేయలేకపోయింది. తర్వాత ప్రయత్నించండి.</string>
+    <string name="account_error_code_not_delivered">ధృవీకరణ కోడ్‌ను పంపలేకపోయాము. ఫోన్ నంబర్ మాత్రమే ఉన్న ఖాతాలకు ఇంకా కోడ్‌లు రావు. ఇమెయిల్ చిరునామాతో లేదా తర్వాత మళ్లీ ప్రయత్నించండి.</string>
     <string name="account_loading">మీ ఖాతాను తనిఖీ చేస్తున్నాం…</string>
     <string name="settings_account_server_dev">ఖాతాలు: స్థానిక డెవలప్‌మెంట్ సర్వర్</string>
     <string name="settings_account_server_dev_body">సైన్ ఇన్ ఈ కంప్యూటర్‌లోని డెవలప్‌మెంట్ సర్వర్‌ను వాడుతుంది. ఏదీ ప్రొడక్షన్ సేవకు చేరదు.</string>

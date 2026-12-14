@@ -9,6 +9,7 @@ import org.example.mobile.core.domain.account.AccountGateway
 import org.example.mobile.core.domain.account.AccountIdentifier
 import org.example.mobile.core.domain.account.AccountProfile
 import org.example.mobile.core.domain.account.AccountResult
+import org.example.mobile.core.domain.account.CodeDelivery
 import org.example.mobile.core.domain.account.VerificationChallenge
 import retrofit2.HttpException
 import retrofit2.Response
@@ -66,14 +67,14 @@ class BackendAccountRepository(
             password = password,
             locale = locale,
         )
-        VerificationChallenge(it.register(request).challengeId)
+        it.register(request).toChallenge()
     }
 
     override suspend fun signIn(
         identifier: AccountIdentifier,
         password: String,
     ): AccountResult<VerificationChallenge> = call(::signInFailure) {
-        VerificationChallenge(it.login(LoginRequest(identifier.value, password)).challengeId)
+        it.login(LoginRequest(identifier.value, password)).toChallenge()
     }
 
     override suspend fun verify(challenge: VerificationChallenge, code: String): AccountResult<Unit> =
@@ -98,6 +99,12 @@ class BackendAccountRepository(
         if (result is AccountResult.Success) clearSession()
         return result
     }
+
+    override suspend fun registerPushEndpoint(endpoint: String): AccountResult<Unit> =
+        authorized { api, bearer -> api.registerPush(bearer, PushEndpointRequest(endpoint)).requireSuccess() }
+
+    override suspend fun unregisterPushEndpoint(endpoint: String?): AccountResult<Unit> =
+        authorized { api, bearer -> api.unregisterPush(bearer, endpoint).requireSuccess() }
 
     private fun saveSession(response: TokenResponse) {
         tokens.saveRefreshToken(response.refreshToken)
@@ -159,7 +166,11 @@ class BackendAccountRepository(
         } catch (exception: CancellationException) {
             throw exception
         } catch (exception: HttpException) {
-            AccountResult.Failure(onHttpError(exception.code()))
+            if (exception.apiErrorCode() == CODE_DELIVERY_UNAVAILABLE) {
+                AccountResult.Failure(AccountFailure.CODE_NOT_DELIVERED)
+            } else {
+                AccountResult.Failure(onHttpError(exception.code()))
+            }
         } catch (_: IOException) {
             AccountResult.Failure(AccountFailure.OFFLINE)
         } catch (_: RuntimeException) {
@@ -174,6 +185,22 @@ class BackendAccountRepository(
         fun Response<Unit>.requireSuccess() {
             if (!isSuccessful) throw HttpException(this)
         }
+
+        const val CODE_DELIVERY_UNAVAILABLE = "CODE_DELIVERY_UNAVAILABLE"
+        private val API_ERROR_CODE = Regex("\"code\"\\s*:\\s*\"([A-Z_]{1,64})\"")
+
+        /** The `error.code` of a JSON error body, read from at most 4 KB. */
+        fun HttpException.apiErrorCode(): String? = try {
+            response()?.errorBody()?.source()?.let { source ->
+                source.request(4096)
+                API_ERROR_CODE.find(source.buffer.clone().readUtf8())?.groupValues?.get(1)
+            }
+        } catch (_: java.io.IOException) {
+            null
+        }
+
+        fun LoginChallengeResponse.toChallenge() =
+            VerificationChallenge(challengeId, CodeDelivery.fromWire(delivery))
 
         fun registerFailure(code: Int) = when (code) {
             409 -> AccountFailure.ALREADY_EXISTS

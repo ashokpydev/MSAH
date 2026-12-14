@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- స్వీయ-హోస్ట్ పుష్ అలర్ట్‌లు (UnifiedPush). నోటిఫికేషన్‌లలో అలర్ట్ వివరాలు ఉండవు. -->
+    <string name="push_setting_title">ఈ ఫోన్‌లో అలర్ట్‌లు</string>
+    <string name="push_setting_body">Google సేవలకు బదులుగా మీరు ఎంచుకున్న ntfy వంటి పుష్ యాప్‌ను ఉపయోగిస్తుంది. అలర్ట్‌లు ఏదో చూడాలని మాత్రమే చెబుతాయి; వివరాలు యాప్‌లోనే ఉంటాయి.</string>
+    <string name="push_status_on">ఆన్</string>
+    <string name="push_status_connecting">కనెక్ట్ అవుతోంది…</string>
+    <string name="push_status_no_distributor">ntfy వంటి UnifiedPush యాప్‌ను ఇన్‌స్టాల్ చేసి, మళ్లీ ప్రయత్నించండి.</string>
+    <string name="push_status_sign_in">ముందుగా మీ ఖాతాలోకి సైన్ ఇన్ చేయండి.</string>
+    <string name="push_status_offline">ఆఫ్‌లైన్ మోడ్ ఆన్‌లో ఉన్నప్పుడు నిలిపివేయబడింది.</string>
+    <string name="push_status_failed">అలర్ట్‌లను ఆన్ చేయలేకపోయాము. తర్వాత ప్రయత్నించండి.</string>
+    <string name="push_status_permission">అలర్ట్‌లు పొందడానికి ఈ యాప్‌కు నోటిఫికేషన్‌లను అనుమతించండి.</string>
+</resources>

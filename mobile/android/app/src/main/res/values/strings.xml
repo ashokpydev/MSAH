@@ -96,7 +96,7 @@
     <string name="network_other">Other network</string>
     <string name="network_offline">Offline</string>
     <string name="network_unknown">Unknown</string>
-    <string name="privacy_permissions_summary">Permissions: camera (only while scanning a QR code, after you allow it), network state (connection type and Wi-Fi security) and the call-screening role (only if you turn it on). SMS, contacts, call log and location are never requested.</string>
+    <string name="privacy_permissions_summary">Permissions: camera (only while scanning a QR code, after you allow it), network state (connection type and Wi-Fi security), the call-screening role (only if you turn it on) and notifications (online version only, asked when you turn on alerts after signing in). SMS, contacts, call log and location are never requested.</string>
     <string name="error_title">Something needs attention</string>
     <string name="action_continue">Continue</string>
     <string name="action_back">Back</string>

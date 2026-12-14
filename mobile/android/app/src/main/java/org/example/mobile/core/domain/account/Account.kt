@@ -22,6 +22,8 @@ enum class AccountFailure {
     INVALID_CODE,
     CODE_EXPIRED,
     SESSION_EXPIRED,
+    /** The server could not send a verification code (for example, no email address). */
+    CODE_NOT_DELIVERED,
     SERVER,
 }
 
@@ -36,8 +38,25 @@ data class AccountProfile(
     val locale: String,
 )
 
+/** How the server delivered the verification code. */
+enum class CodeDelivery {
+    /** Development server with the fixed code; nothing is sent. */
+    DEVELOPMENT_CODE,
+    EMAIL,
+    UNKNOWN,
+    ;
+
+    companion object {
+        fun fromWire(value: String?): CodeDelivery = when (value) {
+            "fixed_development_code" -> DEVELOPMENT_CODE
+            "email" -> EMAIL
+            else -> UNKNOWN
+        }
+    }
+}
+
 /** Pending verification step after a register or sign-in request. */
-data class VerificationChallenge(val id: String)
+data class VerificationChallenge(val id: String, val delivery: CodeDelivery = CodeDelivery.UNKNOWN)
 
 interface AccountGateway {
     val isConfigured: Boolean
@@ -49,6 +68,14 @@ interface AccountGateway {
     /** Always ends the local session, even when the server cannot be reached. */
     suspend fun signOut()
     suspend fun deleteAccount(): AccountResult<Unit>
+
+    /** Registers this phone's UnifiedPush endpoint for alert pings. */
+    suspend fun registerPushEndpoint(endpoint: String): AccountResult<Unit> =
+        AccountResult.Failure(AccountFailure.NOT_CONFIGURED)
+
+    /** Removes [endpoint], or every endpoint of the account when it is null. */
+    suspend fun unregisterPushEndpoint(endpoint: String?): AccountResult<Unit> =
+        AccountResult.Failure(AccountFailure.NOT_CONFIGURED)
 }
 
 object AccountRules {

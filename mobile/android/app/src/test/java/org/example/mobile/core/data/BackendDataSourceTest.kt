@@ -102,6 +102,12 @@ class BackendDataSourceTest {
 
         override suspend fun deleteAccount(authorization: String): Response<Unit> =
             throw IOException("offline")
+
+        override suspend fun registerPush(authorization: String, request: PushEndpointRequest): Response<Unit> =
+            throw IOException("offline")
+
+        override suspend fun unregisterPush(authorization: String, endpoint: String?): Response<Unit> =
+            throw IOException("offline")
     }
 
     private object RejectedApi : BackendApi {
@@ -134,6 +140,12 @@ class BackendDataSourceTest {
             throw IOException("offline")
 
         override suspend fun deleteAccount(authorization: String): Response<Unit> =
+            throw IOException("offline")
+
+        override suspend fun registerPush(authorization: String, request: PushEndpointRequest): Response<Unit> =
+            throw IOException("offline")
+
+        override suspend fun unregisterPush(authorization: String, endpoint: String?): Response<Unit> =
             throw IOException("offline")
     }
 }

@@ -19,6 +19,8 @@
     <string name="account_dev_title">Development server</string>
     <string name="account_dev_body">Accounts are kept on your local development server only. Use test details, never a real password.</string>
     <string name="account_dev_code">No code is sent by the development server. Enter 1234.</string>
+    <string name="account_code_email">We emailed you a 6-digit code. It expires in 10 minutes. Never share it with anyone.</string>
+    <string name="account_code_email_dev">Development server: the code is in the local mail viewer at http://127.0.0.1:8025 on the server computer.</string>
     <string name="account_signed_in">Signed in</string>
     <string name="account_email">Email</string>
     <string name="account_phone">Mobile number</string>
@@ -42,6 +44,7 @@
     <string name="account_error_code_expired">That code is no longer valid. Sign in to get a new one.</string>
     <string name="account_error_session">Your session ended. Please sign in again.</string>
     <string name="account_error_server">The server couldn\'t complete this. Try again later.</string>
+    <string name="account_error_code_not_delivered">We couldn\'t send a verification code. Accounts with only a phone number can\'t get codes yet. Try again with an email address, or try later.</string>
     <string name="account_loading">Checking your account…</string>
     <string name="settings_account_server_dev">Accounts: local development server</string>
     <string name="settings_account_server_dev_body">Sign-in uses the development server on this computer. Nothing reaches a production service.</string>
