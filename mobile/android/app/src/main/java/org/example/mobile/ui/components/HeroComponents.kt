@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.example.mobile.core.domain.risk.RiskLevel
+import org.example.mobile.ui.theme.SecurityShapes
 import org.example.mobile.ui.theme.SecuritySpacing
 
 /** Accent gradients for icons. Colour is decoration only; every tile is also labelled. */
@@ -68,42 +69,20 @@ object AccentGradients {
  * the neutral brand blue, never green, so missing evidence never looks safe.
  */
 fun heroColors(level: RiskLevel): List<Color> = when (level) {
-    RiskLevel.LOW -> listOf(Color(0xFF065F46), Color(0xFF0F766E), Color(0xFF0E7490))
+    RiskLevel.LOW -> listOf(Color(0xFF0F766E), Color(0xFF0E7490), Color(0xFF1D4ED8))
     RiskLevel.MODERATE -> listOf(Color(0xFF7C2D12), Color(0xFF92400E), Color(0xFFB45309))
     RiskLevel.HIGH -> listOf(Color(0xFF7C2D12), Color(0xFF9A3412), Color(0xFFC2410C))
     RiskLevel.CRITICAL -> listOf(Color(0xFF7F1D1D), Color(0xFF991B1B), Color(0xFFB91C1C))
     RiskLevel.UNKNOWN -> listOf(Color(0xFF1E3A8A), Color(0xFF1D4ED8), Color(0xFF4338CA))
 }
 
-/** Rounded gradient panel with soft decorative circles. */
+/** Rounded gradient panel with gently drifting light; see [VividHero]. */
 @Composable
 fun GradientHero(
     colors: List<Color>,
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
-) {
-    androidx.compose.runtime.CompositionLocalProvider(LocalHeroContent provides Color.White) {
-    Column(
-        modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(28.dp))
-            .background(Brush.linearGradient(colors))
-            .drawBehind {
-                drawCircle(Color.White.copy(alpha = 0.07f), size.width * 0.42f, Offset(size.width * 0.98f, 0f))
-                drawCircle(Color.White.copy(alpha = 0.05f), size.width * 0.28f, Offset(0f, size.height))
-                drawCircle(
-                    Color.White.copy(alpha = 0.06f),
-                    size.width * 0.18f,
-                    Offset(size.width * 0.86f, size.height * 0.92f),
-                    style = Stroke(1.5.dp.toPx()),
-                )
-            }
-            .padding(SecuritySpacing.lg),
-        verticalArrangement = Arrangement.spacedBy(SecuritySpacing.md),
-        content = content,
-    )
-    }
-}
+) = VividHero(colors, modifier, content)
 
 /**
  * Score ring for gradient backgrounds: the arc sweeps in, the number counts up and a soft halo
@@ -120,9 +99,10 @@ fun HeroScoreRing(score: Int?, caption: String, modifier: Modifier = Modifier, s
         label = "hero-sweep",
     )
     val shown by animateIntAsState(target, tween(1100, easing = FastOutSlowInEasing), label = "hero-count")
+    val reduced = rememberReducedMotion()
     val halo by rememberInfiniteTransition(label = "hero-halo").animateFloat(
-        initialValue = 0.10f,
-        targetValue = 0.24f,
+        initialValue = if (reduced) 0.16f else 0.10f,
+        targetValue = if (reduced) 0.16f else 0.24f,
         animationSpec = infiniteRepeatable(tween(1800), RepeatMode.Reverse),
         label = "hero-halo-alpha",
     )

@@ -381,6 +381,18 @@ fun ErrorState(
     }
 }
 
+/**
+ * Switch colours with a visible "off" state. The default unchecked border uses the theme
+ * outline, which is deliberately faint for card borders and nearly disappears on the navy
+ * dark surface.
+ */
+@Composable
+fun securitySwitchColors() = androidx.compose.material3.SwitchDefaults.colors(
+    uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
+    uncheckedBorderColor = MaterialTheme.colorScheme.onSurfaceVariant,
+    uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant,
+)
+
 @Composable
 fun ThinDivider(modifier: Modifier = Modifier) {
     Spacer(

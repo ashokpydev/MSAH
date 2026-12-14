@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="alerts_sign_in">Sign in to see alerts sent to your account.</string>
+    <string name="alerts_offline">Alerts are paused while Offline mode is on.</string>
+    <string name="alerts_loading">Loading alerts…</string>
+    <string name="alerts_empty_body">When the server finds something for your account, it appears here.</string>
+    <string name="alerts_error">Couldn\'t load alerts.</string>
+    <string name="alerts_refresh">Refresh</string>
+    <string name="alerts_new">New</string>
+    <string name="alerts_type_incident">Incident update</string>
+    <string name="alerts_type_investigation">Check finished</string>
+    <string name="alerts_type_account">Account activity</string>
+    <string name="alerts_type_security">Security alert</string>
+    <string name="alerts_body_incident">An incident on your account was created or changed.</string>
+    <string name="alerts_body_investigation">A check you asked for has a result.</string>
+    <string name="alerts_body_account">Something changed on your account.</string>
+    <string name="alerts_body_security">A file or check needs your attention.</string>
+    <string name="alerts_status_account">With an account</string>
+</resources>

@@ -17,5 +17,6 @@ object SecurityRoutes {
     const val DEVICE = "device"
     const val NETWORK = "network"
     const val APPS = "apps"
+    const val FILES = "files"
     const val OTP_PRIVACY = "otp_privacy"
 }

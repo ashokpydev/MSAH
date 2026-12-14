@@ -320,3 +320,29 @@ Not run: push on a device with a UnifiedPush distributor installed; live abuse.c
 | Emulator, app data cleared, signed out, notification permission revoked: tap "Alerts on this phone" | No permission dialog; "Sign in to your account first." shown. Privacy text lists notifications |
 
 Not rerun after this fix: connected tests; the signed-in path with a UnifiedPush distributor installed.
+
+## 2026-12-14 UI update (new screens, refinement, polish)
+
+| Command / check | Result |
+|---|---|
+| `./gradlew :app:testOnlineDebugUnitTest :app:testOfflineDebugUnitTest` | 141 tests, 0 failures each (125 before; 16 new: repository alerts/file-scan mapping, view models, alert time parsing) |
+| `./gradlew :app:lintOnlineDebug :app:lintOfflineDebug` | 0 errors, 23 warnings each (unchanged) |
+| `ANDROID_SERIAL=emulator-5554 ./gradlew :app:connectedOnlineDebugAndroidTest :app:connectedOfflineDebugAndroidTest` | Offline: 11 run, 0 failures, 1 skipped. Online: first run, 10 failures. The app kept the Telugu language from manual testing, so English text checks failed. After a clean install: 1 timeout (`scamMessageIsCriticalAndOffersHelpline`, 10 s wait for the backend analysis). Rerun: 11 run, 0 failures, 1 skipped |
+| Emulator, live backend with `FILE_SCAN_ENABLED=true` and profile `file-scanning`, signed-in test account | EICAR file: "Known malware found" (ClamAV `Eicar-Test-Signature`, YARA `eicar_test_file`). Plain text file: "No known threats found", with the not-proof-of-safety note. The scan created a security alert, which the Notifications screen listed with its time |
+| Notification intent (`--ez org.example.mobile.extra.OPEN_ALERTS true`) | Opens the Notifications screen |
+| Screenshots: EN light/dark, TE light/dark | Reviewed. Fixed: faint "off" switches, stale "Not connected" on the Notifications row, the "Notification center" name, alert times not shown, and tab switching that reopened Account |
+
+Not run: APK upload from a phone, push delivery with a distributor app, large-font layouts, physical phone. After the checks the backend was restored to defaults (file scanning off, ClamAV stopped).
+
+
+## 2026-12-14 Design A redesign
+
+| Command / check | Result |
+|---|---|
+| `./gradlew :app:testOnlineDebugUnitTest :app:testOfflineDebugUnitTest` | 141 tests, 0 failures each |
+| `./gradlew :app:lintOnlineDebug :app:lintOfflineDebug` | 0 errors, 23 warnings each (29 before the unused strings were removed) |
+| Instrumented tests on the emulator (`adb install` + `am instrument`), online and offline | OK (11 tests) each, after two test updates: Home now asserts the One-time codes tile and the 1930 banner instead of the removed "Open incidents" tile; the tip-carousel check no longer uses `performScrollTo` inside the horizontal pager; "Check something" is scrolled into view (the offline banner pushes it down) |
+| `./gradlew connectedOnlineDebugAndroidTest` (first attempt) | 1 failure per device (tip check, fixed above). It also ran on the connected physical phone and uninstalled the online app there, as AGP does after connected tests. The app was reinstalled on the phone with the LAN settings; its local preferences and onboarding state were lost (it was signed out) |
+| Screenshots on the emulator: EN light, EN dark (Home, Scan, Settings, scam result), TE light | Reviewed. Fixed: the 1930 banner was cramped in Telugu (button moved under the text); `uiautomator dump` intermittently failed because animations recomposed every frame (reads moved into the draw phase) |
+
+Not run: large fonts, TalkBack, "Remove animations" on a device, the phone's screenshot tour with this build.

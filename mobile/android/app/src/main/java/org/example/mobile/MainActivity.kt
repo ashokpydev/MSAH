@@ -20,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import org.example.mobile.core.data.LocaleContext
 import org.example.mobile.core.domain.ThemePreference
+import org.example.mobile.core.domain.push.PushIntents
 import org.example.mobile.ui.SecurityApplicationContent
 import org.example.mobile.ui.state.SecurityAppViewModel
 import org.example.mobile.ui.state.AccountViewModel
@@ -30,6 +31,7 @@ import org.example.mobile.ui.theme.SecurityTheme
 class MainActivity : ComponentActivity() {
     private var sharedText by mutableStateOf("")
     private var shareEvent by mutableIntStateOf(0)
+    private var openAlertsEvent by mutableIntStateOf(0)
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(LocaleContext.wrap(newBase))
@@ -40,6 +42,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         acceptSharedText(intent)
+        acceptAlertTap(intent)
 
         setContent {
             val container = (application as SecurityApplication).container
@@ -70,6 +73,7 @@ class MainActivity : ComponentActivity() {
                     accountViewModel = accountViewModel,
                     sharedText = sharedText,
                     shareEvent = shareEvent,
+                    openAlertsEvent = openAlertsEvent,
                     onLanguageChanged = { recreate() },
                 )
             }
@@ -80,6 +84,15 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         acceptSharedText(intent)
+        acceptAlertTap(intent)
+    }
+
+    /** A tapped alert notification opens the alerts inbox. The extra carries no data. */
+    private fun acceptAlertTap(intent: Intent?) {
+        if (intent?.getBooleanExtra(PushIntents.EXTRA_OPEN_ALERTS, false) == true) {
+            intent.removeExtra(PushIntents.EXTRA_OPEN_ALERTS)
+            openAlertsEvent += 1
+        }
     }
 
     private fun acceptSharedText(intent: Intent?) {

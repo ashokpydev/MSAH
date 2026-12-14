@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_helpline_body">జాతీయ సైబర్ నేరాల హెల్ప్‌లైన్. వీలైనంత త్వరగా ఫిర్యాదు చేయండి.</string>
+    <string name="badge_new">కొత్తది</string>
+    <string name="scan_paste_title">అనుమానాస్పదంగా ఏదైనా వచ్చిందా?</string>
+    <string name="scan_paste_body">నమ్మే ముందు సందేశం, లింక్ లేదా UPI IDని ఈ ఫోన్‌లోనే తనిఖీ చేయండి.</string>
+    <string name="scan_paste_action">సందేశాన్ని తనిఖీ చేయండి</string>
+</resources>

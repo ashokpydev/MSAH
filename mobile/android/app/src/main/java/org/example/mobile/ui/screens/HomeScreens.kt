@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Apps
+import androidx.compose.material.icons.outlined.FileOpen
 import androidx.compose.material.icons.outlined.CurrencyRupee
 import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.Gavel
@@ -26,12 +27,9 @@ import androidx.compose.material.icons.outlined.People
 import androidx.compose.material.icons.outlined.Phone
 import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material.icons.outlined.Report
-import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Smartphone
 import androidx.compose.material.icons.outlined.Sms
 import androidx.compose.material.icons.outlined.Wifi
-import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -48,6 +46,22 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.outlined.ContentPaste
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import org.example.mobile.ui.ExternalActions
+import org.example.mobile.ui.components.CardGradients
+import org.example.mobile.ui.components.GradientActionCard
+import org.example.mobile.ui.components.HelplineBanner
+import org.example.mobile.ui.components.HeroScoreRing
+import org.example.mobile.ui.components.HeroWhiteButton
+import org.example.mobile.ui.components.NavListRow
+import org.example.mobile.ui.components.StatusChip
+import org.example.mobile.ui.components.VividHero
+import org.example.mobile.ui.components.entrance
+import org.example.mobile.ui.components.heroColors
 import org.example.mobile.R
 import org.example.mobile.core.domain.incident.IncidentStatus
 import org.example.mobile.core.domain.posture.CheckState
@@ -57,31 +71,24 @@ import org.example.mobile.core.domain.risk.RiskLevel
 import org.example.mobile.ui.components.AccentGradients
 import org.example.mobile.ui.components.BannerCard
 import org.example.mobile.ui.components.CelebrationBurst
-import org.example.mobile.ui.components.ConsolePanel
 import org.example.mobile.ui.components.Eyebrow
-import org.example.mobile.ui.components.GaugeRing
 import org.example.mobile.ui.components.InlineEmpty
-import org.example.mobile.ui.components.LivePill
 import org.example.mobile.ui.components.ProtectionSummaryPanel
 import org.example.mobile.ui.components.ProtectionTally
 import org.example.mobile.ui.components.RiskHaptics
 import org.example.mobile.ui.components.SafetyTip
 import org.example.mobile.ui.components.SectionRow
 import org.example.mobile.ui.components.SecurityCard
-import org.example.mobile.ui.components.StatTile
 import org.example.mobile.ui.components.StatusPill
 import org.example.mobile.ui.components.StatusRow
 import org.example.mobile.ui.components.StatusTone
 import org.example.mobile.ui.components.ThinDivider
 import org.example.mobile.ui.components.TipCarousel
-import org.example.mobile.ui.components.ToolTile
-import org.example.mobile.ui.components.riskColor
 import org.example.mobile.ui.components.tone
 import org.example.mobile.ui.navigation.SecurityRoutes
 import org.example.mobile.ui.state.ManualCheckMode
 import org.example.mobile.ui.state.SecurityAppUiState
 import org.example.mobile.ui.text.label
-import org.example.mobile.ui.theme.LocalSecuritySemanticColors
 import org.example.mobile.ui.theme.SecuritySpacing
 
 @Composable
@@ -90,17 +97,19 @@ fun HomeScreen(
     onNavigate: (String) -> Unit,
     onCheck: (ManualCheckMode) -> Unit,
 ) {
+    val context = LocalContext.current
     ScreenColumn {
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(Modifier.entrance(0), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Eyebrow(todayLabel())
             Text(
                 stringResource(greeting()),
                 style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.ExtraBold,
                 modifier = Modifier.semantics { heading() },
             )
         }
-        ProtectionHero(state, onReview = { onNavigate(SecurityRoutes.DEVICE) })
-        HomeStats(state)
+        ProtectionHero(state, onReview = { onNavigate(SecurityRoutes.DEVICE) }, modifier = Modifier.entrance(1))
+        StatusChips(state, onNavigate, Modifier.entrance(2))
         if (state.offlineMode) {
             org.example.mobile.ui.components.OfflineModeBanner(
                 message = stringResource(
@@ -115,7 +124,14 @@ fun HomeScreen(
             action = stringResource(R.string.action_view_all),
             onAction = { onNavigate(SecurityRoutes.SCAN) },
         )
-        QuickActionGrid(onNavigate = onNavigate, onCheck = onCheck)
+        CheckGrid(onNavigate = onNavigate, onCheck = onCheck, firstIndex = 3)
+        HelplineBanner(
+            title = stringResource(R.string.emergency_title),
+            body = stringResource(R.string.home_helpline_body),
+            action = stringResource(R.string.action_call_1930),
+            onClick = { ExternalActions.dialHelpline(context) },
+            modifier = Modifier.entrance(7),
+        )
         BannerCard(
             title = stringResource(R.string.assistant_hero_title),
             body = stringResource(R.string.home_assistant_body),
@@ -123,16 +139,9 @@ fun HomeScreen(
             accent = MaterialTheme.colorScheme.secondary,
             onClick = { onNavigate(SecurityRoutes.ASSISTANT) },
         )
-        SectionRow(
-            stringResource(R.string.protection_status_title),
-            action = stringResource(R.string.action_view_all),
-            onAction = { onNavigate(SecurityRoutes.PROTECTION) },
-        )
-        ProtectionStatusCard(state, onNavigate)
         RecentChecksCard(state)
         SectionTitle(stringResource(R.string.home_tips_title), stringResource(R.string.home_tips_subtitle))
         TipCarousel(safetyTips())
-        EmergencyCard(onStartRecovery = { onNavigate(SecurityRoutes.INCIDENTS) })
     }
 }
 
@@ -164,30 +173,28 @@ private fun SectionTitle(title: String, subtitle: String? = null) {
 
 /**
  * Device posture hero. Every figure shown comes from on-device evidence; with no evidence the
- * gauge shows "?" in the neutral unknown colour, never a green or a zero score.
+ * ring shows "?" on the neutral blue unknown gradient, never a green or a zero score. The
+ * gradient follows the risk level, so a warm or red hero always means something needs a look.
  */
 @Composable
-private fun ProtectionHero(state: SecurityAppUiState, onReview: () -> Unit) {
+private fun ProtectionHero(state: SecurityAppUiState, onReview: () -> Unit, modifier: Modifier = Modifier) {
     val posture = state.devicePosture
     val level = posture?.level ?: RiskLevel.UNKNOWN
     val attention = posture?.checks?.count { it.state == CheckState.ATTENTION } ?: 0
     val unknown = posture?.checks?.count { it.state == CheckState.UNKNOWN } ?: 0
-    val accent = riskColor(level)
+    val colors = heroColors(level)
     // Reward only real, complete evidence: every check known and passing.
     val allPassed = posture != null && level == RiskLevel.LOW && attention == 0 && unknown == 0
     val celebrate = remember(allPassed) { allPassed && CelebrationOnce.claim() }
-    Box {
-        ConsolePanel(accent) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Eyebrow(stringResource(R.string.device_score_title), Modifier.weight(1f))
-                LivePill(stringResource(R.string.home_live_pill), MaterialTheme.colorScheme.primary)
-            }
+    Box(modifier) {
+        VividHero(colors) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(SecuritySpacing.md),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                GaugeRing(posture?.securityScore, accent, stringResource(R.string.score_out_of_100))
+                HeroScoreRing(posture?.securityScore, stringResource(R.string.score_out_of_100), size = 112.dp)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(SecuritySpacing.xxs)) {
+                    Eyebrow(stringResource(R.string.device_score_title), color = Color.White.copy(alpha = 0.85f))
                     Text(
                         stringResource(
                             when (level) {
@@ -198,8 +205,8 @@ private fun ProtectionHero(state: SecurityAppUiState, onReview: () -> Unit) {
                             },
                         ),
                         style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = accent,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = Color.White,
                     )
                     Text(
                         when {
@@ -208,25 +215,16 @@ private fun ProtectionHero(state: SecurityAppUiState, onReview: () -> Unit) {
                             else -> stringResource(R.string.checks_all_passed)
                         },
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = Color.White.copy(alpha = 0.92f),
                     )
                 }
             }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(SecuritySpacing.sm),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                NoteText(stringResource(R.string.home_hero_foot), Modifier.weight(1f))
-                Button(onClick = onReview, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Icon(Icons.Outlined.Security, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Text(
-                        stringResource(R.string.action_review_device),
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(start = SecuritySpacing.xs),
-                    )
-                }
-            }
+            HeroWhiteButton(stringResource(R.string.action_review_device), textColor = colors.first(), onClick = onReview)
+            Text(
+                stringResource(R.string.home_hero_foot),
+                style = MaterialTheme.typography.labelMedium,
+                color = Color.White.copy(alpha = 0.85f),
+            )
         }
         if (celebrate) {
             CelebrationBurst(Modifier.matchParentSize())
@@ -235,70 +233,84 @@ private fun ProtectionHero(state: SecurityAppUiState, onReview: () -> Unit) {
     }
 }
 
-/** Three figures under the hero. Colours repeat the words; they are never the only cue. */
+/** Calls, Wi-Fi and one-time codes at a glance. Each status is written out; colour repeats it. */
 @Composable
-private fun HomeStats(state: SecurityAppUiState) {
-    val semantic = LocalSecuritySemanticColors.current
+private fun StatusChips(state: SecurityAppUiState, onNavigate: (String) -> Unit, modifier: Modifier = Modifier) {
     val callActive = state.call.roleHeld && state.call.settings.screeningEnabled
-    val openIncidents = state.incidents.count { it.status != IncidentStatus.RESOLVED }
-    Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(SecuritySpacing.xs)) {
-        StatTile(
-            state.recent.size.toString(),
-            stringResource(R.string.home_stat_checks),
-            Modifier.weight(1f).fillMaxHeight(),
+    val network = state.networkPosture?.level ?: RiskLevel.UNKNOWN
+    val otpLevel = rememberOtpPrivacyFacts()?.let(OtpPrivacyRules::level) ?: OtpPrivacyLevel.UNKNOWN
+    Row(
+        modifier.height(IntrinsicSize.Min),
+        horizontalArrangement = Arrangement.spacedBy(SecuritySpacing.xs),
+    ) {
+        StatusChip(
+            icon = Icons.Outlined.Phone,
+            colors = AccentGradients.blue,
+            title = stringResource(R.string.calls_title),
+            status = stringResource(if (callActive) R.string.protection_on else R.string.protection_off),
+            tone = if (callActive) StatusTone.SUCCESS else StatusTone.WARNING,
+            onClick = { onNavigate(SecurityRoutes.CALLS) },
+            modifier = Modifier.weight(1f).fillMaxHeight(),
         )
-        StatTile(
-            stringResource(if (callActive) R.string.protection_on else R.string.protection_off),
-            stringResource(R.string.home_stat_calls),
-            Modifier.weight(1f).fillMaxHeight(),
-            valueColor = if (callActive) semantic.success else semantic.warning,
+        StatusChip(
+            icon = Icons.Outlined.Wifi,
+            colors = AccentGradients.teal,
+            title = stringResource(R.string.network_title),
+            status = stringResource(network.label()),
+            tone = network.tone(),
+            onClick = { onNavigate(SecurityRoutes.NETWORK) },
+            modifier = Modifier.weight(1f).fillMaxHeight(),
         )
-        StatTile(
-            openIncidents.toString(),
-            stringResource(R.string.home_stat_incidents),
-            Modifier.weight(1f).fillMaxHeight(),
-            valueColor = if (openIncidents > 0) semantic.critical else MaterialTheme.colorScheme.onSurface,
+        StatusChip(
+            icon = Icons.Outlined.Sms,
+            colors = AccentGradients.rose,
+            title = stringResource(R.string.otp_title),
+            status = stringResource(otpLevel.statusLabel()),
+            tone = otpLevel.statusTone(),
+            onClick = { onNavigate(SecurityRoutes.OTP_PRIVACY) },
+            modifier = Modifier.weight(1f).fillMaxHeight(),
         )
     }
 }
 
+/** The four everyday checks as bold gradient cards that cascade in. */
 @Composable
-private fun QuickActionGrid(onNavigate: (String) -> Unit, onCheck: (ManualCheckMode) -> Unit) {
+private fun CheckGrid(onNavigate: (String) -> Unit, onCheck: (ManualCheckMode) -> Unit, firstIndex: Int = 0) {
     Column(verticalArrangement = Arrangement.spacedBy(SecuritySpacing.sm)) {
         Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(SecuritySpacing.sm)) {
-            ToolTile(
+            GradientActionCard(
                 title = stringResource(R.string.scan_qr_title),
                 subtitle = stringResource(R.string.scan_qr_subtitle),
                 icon = Icons.Outlined.QrCodeScanner,
-                colors = AccentGradients.violet,
+                colors = CardGradients.violet,
                 onClick = { onNavigate(SecurityRoutes.QR) },
-                modifier = Modifier.weight(1f).fillMaxHeight(),
+                modifier = Modifier.weight(1f).fillMaxHeight().entrance(firstIndex),
             )
-            ToolTile(
+            GradientActionCard(
                 title = stringResource(R.string.check_message_title),
                 subtitle = stringResource(R.string.check_message_subtitle),
                 icon = Icons.Outlined.Sms,
-                colors = AccentGradients.blue,
+                colors = CardGradients.blue,
                 onClick = { onCheck(ManualCheckMode.MESSAGE) },
-                modifier = Modifier.weight(1f).fillMaxHeight(),
+                modifier = Modifier.weight(1f).fillMaxHeight().entrance(firstIndex + 1),
             )
         }
         Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(SecuritySpacing.sm)) {
-            ToolTile(
+            GradientActionCard(
                 title = stringResource(R.string.check_link_title),
                 subtitle = stringResource(R.string.check_link_subtitle),
                 icon = Icons.Outlined.Link,
-                colors = AccentGradients.teal,
+                colors = CardGradients.teal,
                 onClick = { onCheck(ManualCheckMode.URL) },
-                modifier = Modifier.weight(1f).fillMaxHeight(),
+                modifier = Modifier.weight(1f).fillMaxHeight().entrance(firstIndex + 2),
             )
-            ToolTile(
+            GradientActionCard(
                 title = stringResource(R.string.check_upi_title),
                 subtitle = stringResource(R.string.check_upi_subtitle),
                 icon = Icons.Outlined.CurrencyRupee,
-                colors = AccentGradients.amber,
+                colors = CardGradients.amber,
                 onClick = { onCheck(ManualCheckMode.UPI) },
-                modifier = Modifier.weight(1f).fillMaxHeight(),
+                modifier = Modifier.weight(1f).fillMaxHeight().entrance(firstIndex + 3),
             )
         }
     }
@@ -312,70 +324,6 @@ private fun safetyTips(): List<SafetyTip> = listOf(
     SafetyTip(Icons.Outlined.Gavel, AccentGradients.indigo, stringResource(R.string.tip_arrest_title), stringResource(R.string.tip_arrest_body)),
     SafetyTip(Icons.Outlined.InstallMobile, AccentGradients.violet, stringResource(R.string.tip_apk_title), stringResource(R.string.tip_apk_body)),
 )
-
-@Composable
-private fun ProtectionStatusCard(state: SecurityAppUiState, onNavigate: (String) -> Unit) {
-    val call = state.call
-    val callActive = call.roleHeld && call.settings.screeningEnabled
-    val network = state.networkPosture?.level ?: RiskLevel.UNKNOWN
-    val openIncidents = state.incidents.count { it.status != IncidentStatus.RESOLVED }
-    val appsAttention = state.apps?.count { it.level >= RiskLevel.HIGH }
-    SecurityCard {
-        Column {
-            StatusRow(
-                title = stringResource(R.string.calls_title),
-                supporting = stringResource(R.string.calls_supporting),
-                status = stringResource(if (callActive) R.string.protection_on else R.string.protection_off),
-                tone = if (callActive) StatusTone.SUCCESS else StatusTone.WARNING,
-                icon = Icons.Outlined.Phone,
-                iconGradient = AccentGradients.blue,
-                onClick = { onNavigate(SecurityRoutes.CALLS) },
-            )
-            ThinDivider()
-            StatusRow(
-                title = stringResource(R.string.network_title),
-                supporting = stringResource(R.string.network_supporting),
-                status = stringResource(network.label()),
-                tone = network.tone(),
-                icon = Icons.Outlined.Wifi,
-                iconGradient = AccentGradients.teal,
-                onClick = { onNavigate(SecurityRoutes.NETWORK) },
-            )
-            ThinDivider()
-            StatusRow(
-                title = stringResource(R.string.apps_title),
-                supporting = stringResource(R.string.apps_supporting),
-                status = when {
-                    appsAttention == null -> stringResource(R.string.state_not_scanned)
-                    appsAttention == 0 -> stringResource(R.string.state_reviewed)
-                    else -> pluralStringResource(R.plurals.apps_to_review, appsAttention, appsAttention)
-                },
-                tone = when {
-                    appsAttention == null -> StatusTone.UNKNOWN
-                    appsAttention == 0 -> StatusTone.SUCCESS
-                    else -> StatusTone.WARNING
-                },
-                icon = Icons.Outlined.Apps,
-                iconGradient = AccentGradients.violet,
-                onClick = { onNavigate(SecurityRoutes.APPS) },
-            )
-            ThinDivider()
-            StatusRow(
-                title = stringResource(R.string.incidents_title),
-                supporting = stringResource(R.string.incidents_supporting),
-                status = if (openIncidents == 0) {
-                    stringResource(R.string.state_none_open)
-                } else {
-                    pluralStringResource(R.plurals.incidents_open, openIncidents, openIncidents)
-                },
-                tone = if (openIncidents == 0) StatusTone.NEUTRAL else StatusTone.HIGH,
-                icon = Icons.Outlined.Report,
-                iconGradient = AccentGradients.rose,
-                onClick = { onNavigate(SecurityRoutes.INCIDENTS) },
-            )
-        }
-    }
-}
 
 @Composable
 private fun RecentChecksCard(state: SecurityAppUiState) {
@@ -424,6 +372,9 @@ fun ProtectionCenterScreen(state: SecurityAppUiState, onNavigate: (String) -> Un
     val callActive = state.call.roleHeld && state.call.settings.screeningEnabled
     val otpLevel = rememberOtpPrivacyFacts()?.let(OtpPrivacyRules::level) ?: OtpPrivacyLevel.UNKNOWN
     val openIncidents = state.incidents.count { it.status != IncidentStatus.RESOLVED }
+    // Account alerts need the online version with a server and Offline mode off.
+    val alertsAvailable = !state.offlineLocked && !state.offlineMode &&
+        org.example.mobile.BuildConfig.BACKEND_BASE_URL.isNotBlank()
     val areas = listOf(
         ProtectionArea(
             stringResource(R.string.calls_title),
@@ -495,8 +446,8 @@ fun ProtectionCenterScreen(state: SecurityAppUiState, onNavigate: (String) -> Un
         ProtectionArea(
             stringResource(R.string.notifications_title),
             stringResource(R.string.notifications_supporting),
-            stringResource(R.string.state_not_connected),
-            StatusTone.UNKNOWN,
+            stringResource(if (alertsAvailable) R.string.alerts_status_account else R.string.state_not_connected),
+            if (alertsAvailable) StatusTone.NEUTRAL else StatusTone.UNKNOWN,
             Icons.Outlined.Notifications,
             AccentGradients.slate,
             SecurityRoutes.NOTIFICATIONS,
@@ -525,38 +476,84 @@ fun ProtectionCenterScreen(state: SecurityAppUiState, onNavigate: (String) -> Un
 }
 
 @Composable
-fun ScanCenterScreen(onNavigate: (String) -> Unit, onCheck: (ManualCheckMode) -> Unit) {
+fun ScanCenterScreen(
+    onNavigate: (String) -> Unit,
+    onCheck: (ManualCheckMode) -> Unit,
+    fileScanAvailable: Boolean = false,
+) {
     ScreenColumn {
-        NoteText(stringResource(R.string.scan_center_body))
+        PasteCard(onCheck = { onCheck(ManualCheckMode.MESSAGE) }, modifier = Modifier.entrance(0))
         SectionRow(stringResource(R.string.quick_actions_title))
-        QuickActionGrid(onNavigate = onNavigate, onCheck = onCheck)
+        CheckGrid(onNavigate = onNavigate, onCheck = onCheck, firstIndex = 1)
         SectionRow(stringResource(R.string.scan_device_section))
-        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(SecuritySpacing.sm)) {
-            ToolTile(
-                title = stringResource(R.string.apps_title),
-                subtitle = stringResource(R.string.apps_supporting),
-                icon = Icons.Outlined.Apps,
-                colors = AccentGradients.violet,
-                onClick = { onNavigate(SecurityRoutes.APPS) },
-                modifier = Modifier.weight(1f).fillMaxHeight(),
-            )
-            ToolTile(
-                title = stringResource(R.string.device_title),
-                subtitle = stringResource(R.string.device_supporting),
-                icon = Icons.Outlined.Smartphone,
-                colors = AccentGradients.indigo,
-                onClick = { onNavigate(SecurityRoutes.DEVICE) },
-                modifier = Modifier.weight(1f).fillMaxHeight(),
-            )
+        SecurityCard(modifier = Modifier.entrance(5)) {
+            Column {
+                NavListRow(
+                    icon = Icons.Outlined.Apps,
+                    colors = AccentGradients.violet,
+                    title = stringResource(R.string.apps_title),
+                    subtitle = stringResource(R.string.apps_supporting),
+                    onClick = { onNavigate(SecurityRoutes.APPS) },
+                )
+                ThinDivider()
+                NavListRow(
+                    icon = Icons.Outlined.Smartphone,
+                    colors = AccentGradients.indigo,
+                    title = stringResource(R.string.device_title),
+                    subtitle = stringResource(R.string.device_supporting),
+                    onClick = { onNavigate(SecurityRoutes.DEVICE) },
+                )
+                ThinDivider()
+                NavListRow(
+                    icon = Icons.Outlined.Wifi,
+                    colors = AccentGradients.teal,
+                    title = stringResource(R.string.network_title),
+                    subtitle = stringResource(R.string.network_supporting),
+                    onClick = { onNavigate(SecurityRoutes.NETWORK) },
+                )
+                if (fileScanAvailable) {
+                    ThinDivider()
+                    NavListRow(
+                        icon = Icons.Outlined.FileOpen,
+                        colors = AccentGradients.rose,
+                        title = stringResource(R.string.files_title),
+                        subtitle = stringResource(R.string.files_supporting),
+                        onClick = { onNavigate(SecurityRoutes.FILES) },
+                        badge = stringResource(R.string.badge_new),
+                    )
+                }
+            }
         }
-        ToolTile(
-            title = stringResource(R.string.network_title),
-            subtitle = stringResource(R.string.network_supporting),
-            icon = Icons.Outlined.Wifi,
-            colors = AccentGradients.teal,
-            onClick = { onNavigate(SecurityRoutes.NETWORK) },
-            modifier = Modifier.fillMaxWidth(),
-        )
+        NoteText(stringResource(R.string.scan_center_body))
+    }
+}
+
+/**
+ * Invitation at the top of the Scan tab. It opens the message check, where the user pastes the
+ * text; nothing is read from the clipboard here.
+ */
+@Composable
+private fun PasteCard(onCheck: () -> Unit, modifier: Modifier = Modifier) {
+    VividHero(listOf(Color(0xFF1E3A8A), Color(0xFF1D4ED8), Color(0xFF0E7490)), modifier) {
+        Row(horizontalArrangement = Arrangement.spacedBy(SecuritySpacing.sm), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.size(48.dp).clip(RoundedCornerShape(15.dp)).background(Color.White.copy(alpha = 0.2f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Outlined.ContentPaste, contentDescription = null, tint = Color.White)
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    stringResource(R.string.scan_paste_title),
+                    color = Color.White,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.ExtraBold,
+                    modifier = Modifier.semantics { heading() },
+                )
+                Text(stringResource(R.string.scan_paste_body), color = Color.White.copy(alpha = 0.92f), style = MaterialTheme.typography.bodySmall)
+            }
+        }
+        HeroWhiteButton(stringResource(R.string.scan_paste_action), textColor = Color(0xFF1D4ED8), onClick = onCheck)
     }
 }
 

@@ -17,9 +17,9 @@ object SecuritySpacing {
 }
 
 object SecurityShapes {
-    val card = 16.dp
+    val card = 20.dp
     val featuredCard = 24.dp
-    val actionCard = 16.dp
+    val actionCard = 20.dp
     val button = 16.dp
     val field = 12.dp
     val pill = 50.dp

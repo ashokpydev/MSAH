@@ -1,11 +1,15 @@
 package org.example.mobile.core.data
 
+import okhttp3.MultipartBody
+import okhttp3.RequestBody
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.Header
+import retrofit2.http.Multipart
 import retrofit2.http.POST
+import retrofit2.http.Part
 import retrofit2.http.Query
 
 data class MessageAnalysisRequest(
@@ -62,6 +66,31 @@ data class RegisterRequest(
 data class RefreshRequest(val refreshToken: String)
 
 data class PushEndpointRequest(val endpoint: String)
+
+data class NotificationItem(
+    val id: String,
+    val type: String?,
+    val readAt: String?,
+    val createdAt: String?,
+)
+
+data class NotificationListResponse(val items: List<NotificationItem>)
+
+data class FileScanFindingResponse(
+    val source: String?,
+    val finding: String?,
+)
+
+data class FileScanResponse(
+    val verdict: String?,
+    val status: String?,
+    val sha256: String?,
+    val size: Long?,
+    val fileType: String?,
+    val findings: List<FileScanFindingResponse>?,
+    val packageName: String?,
+    val sensitivePermissions: List<String>?,
+)
 
 data class ProfileResponse(
     val id: String,
@@ -122,4 +151,18 @@ interface BackendApi {
         @Header("Authorization") authorization: String,
         @Query("endpoint") endpoint: String?,
     ): Response<Unit>
+
+    @GET("/api/v1/notifications")
+    suspend fun notifications(@Header("Authorization") authorization: String): NotificationListResponse
+}
+
+/** Uploads use their own client with longer timeouts than ordinary requests. */
+interface UploadApi {
+    @Multipart
+    @POST("/api/v1/files/scan")
+    suspend fun scanFile(
+        @Header("Authorization") authorization: String,
+        @Part file: MultipartBody.Part,
+        @Part("consent") consent: RequestBody,
+    ): FileScanResponse
 }

@@ -108,6 +108,9 @@ class BackendDataSourceTest {
 
         override suspend fun unregisterPush(authorization: String, endpoint: String?): Response<Unit> =
             throw IOException("offline")
+
+        override suspend fun notifications(authorization: String): NotificationListResponse =
+            throw IOException("offline")
     }
 
     private object RejectedApi : BackendApi {
@@ -146,6 +149,9 @@ class BackendDataSourceTest {
             throw IOException("offline")
 
         override suspend fun unregisterPush(authorization: String, endpoint: String?): Response<Unit> =
+            throw IOException("offline")
+
+        override suspend fun notifications(authorization: String): NotificationListResponse =
             throw IOException("offline")
     }
 }

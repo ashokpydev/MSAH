@@ -129,7 +129,6 @@
     <string name="device_desc_moderate">కొన్ని సెట్టింగ్‌లకు మీ శ్రద్ధ అవసరం.</string>
     <string name="device_desc_high">ముఖ్యమైన సెట్టింగ్‌లకు ఇప్పుడే శ్రద్ధ అవసరం.</string>
     <string name="checks_all_passed">అన్ని తనిఖీలు పాసయ్యాయి</string>
-    <string name="protection_status_title">రక్షణ స్థితి</string>
     <string name="protection_summary_body">కింద ఉన్న ప్రతి విభాగం ఈ పరికరంలోనే పనిచేస్తుంది. ఆధారాలు, మీరు చేయగలిగినవి చూడటానికి ట్యాప్ చేయండి.</string>
     <string name="recent_checks_title">ఇటీవలి తనిఖీలు</string>
     <string name="recent_checks_empty">ఇంకా ఏదీ తనిఖీ చేయలేదు. యాప్ మూసే వరకు మాత్రమే ఫలితాలు ఉంటాయి.</string>

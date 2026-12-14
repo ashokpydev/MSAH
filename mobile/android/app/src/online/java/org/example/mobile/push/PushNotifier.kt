@@ -14,6 +14,7 @@ import androidx.core.content.ContextCompat
 import org.example.mobile.MainActivity
 import org.example.mobile.R
 import org.example.mobile.core.domain.push.PushAlertType
+import org.example.mobile.core.domain.push.PushIntents
 
 /** Shows a generic alert notification. It never contains alert details. */
 object PushNotifier {
@@ -38,7 +39,9 @@ object PushNotifier {
         val open = PendingIntent.getActivity(
             context,
             0,
-            Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            Intent(context, MainActivity::class.java)
+                .putExtra(PushIntents.EXTRA_OPEN_ALERTS, true)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val body = when (type) {

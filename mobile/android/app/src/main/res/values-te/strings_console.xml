@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="home_live_pill">ఈ ఫోన్‌లోనే</string>
     <string name="score_out_of_100">100 లో</string>
     <string name="home_hero_foot">ఈ ఫోన్‌లో చేసిన తనిఖీల ఆధారంగా మాత్రమే.</string>
     <string name="action_view_all">అన్నీ చూడండి</string>

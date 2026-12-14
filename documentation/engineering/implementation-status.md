@@ -352,3 +352,38 @@ Still approval-gated, not implemented
   - OpenTofu and OpenBao.
   - TLS/auth for ntfy and Mailpit.
   - Production enablement of email sign-in (identity routes remain development-only).
+
+## 2026-12-14 UI update: new screens, refinement and polish
+
+- **Request:** update the UI. Owner choices (2026-12-14): a visual refresh that refines the current look, screens for the new backend features, and a screenshot polish pass.
+- **New screens (Android, online version):**
+  - **Scan a file** (Scan tab). Requires sign-in and Offline mode off. Nothing is read or sent until the consent box is ticked. Files over 20 MB are refused before reading. The upload uses a fixed part name, so the file name never leaves the phone. Results: malicious, suspicious or unknown. Unknown says that no match is not proof of safety. Incomplete scans are labelled. Uploads use their own HTTP client with longer timeouts.
+  - **Notifications** now lists the account's alerts from `GET /api/v1/notifications`, showing type and time only. Signed-out, Offline-mode and offline-build states each have their own message. A tapped alert notification opens this screen; the intent extra carries no data.
+- **Refinement:** cards and tiles share one corner radius (20 dp; heroes 24 dp). Switches have a visible "off" state in light and dark themes. Settings → Service connections separates the status notes from the switches.
+- **Polish fixes:** the Protection tab's Notifications row shows "With an account" when alerts are available. Settings uses the same name ("Notifications") as the screen. Alert times with `+00:00` offsets are parsed. Switching tabs after opening Account, Incidents or Notifications from the top bar now shows the chosen tab instead of the page opened earlier (this bug pre-dated the update).
+- **Verification:** Android 141 unit tests per version; lint 0 errors / 23 warnings per version. Connected tests: offline version 11 run, 0 failed, 1 skipped. Online version: first run had 10 failures caused by the Telugu setting left from manual testing; after a clean install, one run had 1 timeout in `scamMessageIsCriticalAndOffersHelpline` (backend analysis wait), and the next run passed (11 run, 0 failed, 1 skipped). Screenshots were reviewed in English light, English dark, Telugu light and Telugu dark. The emulator scanned EICAR (malicious, ClamAV and YARA) and a text file (unknown) against the live backend with the `file-scanning` profile.
+- **Not verified:** APK scan results on a phone; push delivery with a distributor app; large-font layouts; the physical phone. Dates on the Notifications screen use the phone's locale format, not the app's language setting; this is existing behaviour, shared with the other screens.
+
+
+## 2026-12-14 UI redesign: "Design A" (bold, colourful, animated)
+
+- **Request:** the owner reviewed six prototypes (a private design canvas) and chose prototype A, asking for more colour and animation in the app.
+- **Home:**
+  - A gradient hero, coloured by the real device risk level: teal–blue when low, amber when moderate, red when high or critical, navy–indigo when unknown. Unknown is never shown in green.
+  - The hero has an animated white score ring, slowly drifting light and an occasional shine, plus a white "Review device" button.
+  - Three status tiles: Call protection, Network security, One-time codes. Each status is written out, and colour only repeats it.
+  - A 2×2 grid of full-gradient check cards that cascade in and spring when pressed.
+  - A rose "Lost money to fraud? Call 1930" banner. Tapping it opens the dialler; the user still places the call.
+  - Removed from Home: the stat tiles and the protection-status list. Both are still covered by the Protection tab; Incidents stays in the top bar.
+- **Scan tab:** a "Got something suspicious?" card that opens the message check (the clipboard is not read), the same gradient cards, and a "Your phone" list. "Scan a file" has a "New" badge.
+- **Other screens:**
+  - Result and file-scan heroes share the animated gradient panel.
+  - Settings opens with a gradient account card.
+  - The bottom-navigation selection uses the primary container colour.
+- **Accessibility and motion:**
+  - All motion is decorative and switches off when the system "Remove animations" setting is on.
+  - Animated values are read only while drawing, so the screens do not recompose every frame and accessibility services see a stable tree. This was found and fixed during testing: an earlier build kept the UI tree from settling.
+  - Text on gradient cards uses deeper colour stops (`CardGradients`), chosen to keep white text at 4.5:1 or better.
+- **Strings:** new EN/TE strings are in `strings_vivid.xml`. Strings left unused by the old Home were removed from both languages.
+- **Verification:** see `TEST_RESULTS.md` (2026-12-14 Design A).
+- **Not verified:** large-font layouts; the "Remove animations" path on a device; TalkBack walk-through; contrast measured with a tool (the stops were chosen by calculation).

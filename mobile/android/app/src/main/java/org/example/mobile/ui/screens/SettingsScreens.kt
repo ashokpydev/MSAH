@@ -8,6 +8,9 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import androidx.compose.runtime.remember
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -68,6 +71,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import org.example.mobile.BuildConfig
 import org.example.mobile.R
+import org.example.mobile.ui.components.ThinDivider
 import org.example.mobile.core.domain.LanguagePreference
 import org.example.mobile.core.domain.ThemePreference
 import org.example.mobile.ui.components.AccentGradients
@@ -85,6 +89,8 @@ import org.example.mobile.ui.theme.SecuritySpacing
 import androidx.compose.ui.platform.LocalContext
 import org.example.mobile.SecurityApplication
 import org.example.mobile.ui.components.PushAlertsSetting
+import org.example.mobile.ui.components.entrance
+import org.example.mobile.ui.components.pressScale
 
 @Composable
 fun SettingsScreen(
@@ -98,6 +104,7 @@ fun SettingsScreen(
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     var deleted by rememberSaveable { mutableStateOf(false) }
     ScreenColumn {
+        AccountCard(onClick = { onNavigate(SecurityRoutes.ACCOUNT) }, modifier = Modifier.entrance(0))
         PreferenceGroup(
             title = stringResource(R.string.settings_appearance),
             icon = Icons.Outlined.Palette,
@@ -146,8 +153,10 @@ fun SettingsScreen(
             )
             val push = (LocalContext.current.applicationContext as? SecurityApplication)?.container?.push
             if (push != null && !state.offlineLocked) PushAlertsSetting(push)
+            ThinDivider()
             Text(stringResource(R.string.settings_protection_mode), style = MaterialTheme.typography.titleSmall)
             NoteText(stringResource(R.string.settings_protection_mode_body))
+            ThinDivider()
             val accountServer = BuildConfig.BACKEND_BASE_URL.isNotBlank()
             Text(
                 stringResource(
@@ -382,23 +391,75 @@ fun OnboardingScreen(onComplete: () -> Unit) {
 }
 
 @Composable
-fun NotificationsScreen() {
-    ScreenColumn {
-        EmptyState(
-            title = stringResource(R.string.notifications_empty),
-            message = stringResource(R.string.notifications_unavailable),
-            icon = Icons.Outlined.Notifications,
-            colors = AccentGradients.blue,
-        )
-    }
-}
-
-@Composable
 fun FamilyScreen() {
     ScreenColumn {
         UnavailableState(
             title = stringResource(R.string.state_not_connected),
             message = stringResource(R.string.family_unavailable),
+        )
+    }
+}
+
+/** Gradient card at the top of Settings that opens the optional account page. */
+@Composable
+private fun AccountCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    Row(
+        modifier
+            .fillMaxWidth()
+            .pressScale(interaction)
+            .clip(androidx.compose.foundation.shape.RoundedCornerShape(24.dp))
+            .background(
+                androidx.compose.ui.graphics.Brush.linearGradient(
+                    listOf(
+                        androidx.compose.ui.graphics.Color(0xFF0F766E),
+                        androidx.compose.ui.graphics.Color(0xFF0E7490),
+                        androidx.compose.ui.graphics.Color(0xFF4338CA),
+                    ),
+                ),
+            )
+            .clickable(
+                interactionSource = interaction,
+                indication = androidx.compose.material3.ripple(),
+                role = androidx.compose.ui.semantics.Role.Button,
+                onClick = onClick,
+            )
+            .semantics(mergeDescendants = true) {}
+            .padding(SecuritySpacing.md),
+        horizontalArrangement = Arrangement.spacedBy(SecuritySpacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier
+                .size(52.dp)
+                .clip(androidx.compose.foundation.shape.CircleShape)
+                .background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.22f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                Icons.Outlined.AccountCircle,
+                contentDescription = null,
+                tint = androidx.compose.ui.graphics.Color.White,
+                modifier = Modifier.size(30.dp),
+            )
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                stringResource(R.string.account_hero_title),
+                color = androidx.compose.ui.graphics.Color.White,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+            )
+            Text(
+                stringResource(R.string.account_hero_body),
+                color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.92f),
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        Icon(
+            Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+            contentDescription = null,
+            tint = androidx.compose.ui.graphics.Color.White,
         )
     }
 }

@@ -143,6 +143,11 @@ Installed the existing debug APK with adb install -r on connected V2025, launche
   - **Verified by:** `SecurityAppSmokeTest`, unit tests, lint, and a manual screenshot review.
   - **Status:** implemented. Telugu text review is pending.
 
+- **USR-UI-06.** "Go with A, build it into the app with more colorful more animate" (2026-12-14): the bold gradient design from prototype A, with more colour and motion.
+  - **Implemented in:** `ui/components/VividComponents.kt` (`VividHero`, `GradientActionCard`, `StatusChip`, `HelplineBanner`, `NavListRow`, `pressScale`, `entrance`, `CardGradients`); Home and Scan in `ui/screens/HomeScreens.kt`; the account card in `ui/screens/SettingsScreens.kt`; `GradientHero` now uses `VividHero`.
+  - **Verified by:** `SecurityAppSmokeTest` (updated), unit tests, lint, and a screenshot review in EN light/dark and TE light.
+  - **Status:** implemented. Large-font, TalkBack and reduced-motion checks on a device are pending. Telugu text review is pending.
+
 ## 2026-12-14 free alternatives to paid services
 
 Requested by the owner. Details in `free-service-alternatives.md`. These are foundations, not completed requirements.
@@ -151,6 +156,6 @@ Requested by the owner. Details in `free-service-alternatives.md`. These are fou
 |---|---|---|---|
 | AUTH-002 (OTP verification) | Email verification codes over SMTP (Mailpit in development); HMAC-only storage; `CODE_DELIVERY_UNAVAILABLE`; app shows where the code was sent. SMS not available. | `test_free_alternatives_auth_metrics.py`; live Mailpit round trip; Android `AccountRepositoryTest` | Partial foundation |
 | CALL-010, threat feed ingestion (SRS stack; LLD `threat_sources`) | Opt-in free feed importer, operator CSV loader, `threat_sources` registry, exact-URL lookup | `test_threat_feeds.py` (27); live Phishing.Database import | Partial foundation; licences restrict OpenPhish and abuse.ch |
-| APP-001..012, `/files/scan` | ClamAV + YARA + APK manifest scan endpoint with consent, quota, size limits, no storage of files or names | `test_file_scan_and_push.py`; live EICAR and APK runs | Partial foundation |
-| Notifications / FCM (SRS stack) | ntfy + UnifiedPush; content-free pings; endpoint allow-list; online app version only | Backend tests and live ntfy ping; Android unit tests; device push not tested | Partial foundation |
+| APP-001..012, `/files/scan` | ClamAV + YARA + APK manifest scan endpoint with consent, quota, size limits, no storage of files or names | `test_file_scan_and_push.py`; live EICAR and APK runs; Android "Scan a file" screen (online version, signed in, consent first; file name never sent): `AccountRepositoryTest`, `ServerFeatureViewModelsTest`, live EICAR and plain-file scans on the emulator | Partial foundation |
+| Notifications / FCM (SRS stack) | ntfy + UnifiedPush; content-free pings; endpoint allow-list; online app version only | Backend tests and live ntfy ping; Android unit tests; the Notifications screen lists the account's alerts from `GET /api/v1/notifications` (type and time only) and a tapped alert notification opens it (checked on the emulator with the notification's intent); device push not tested | Partial foundation |
 | Observability (SRS stack: OpenTelemetry, Prometheus, Grafana) | Prometheus metrics and Grafana dashboard | Metrics test; live scrape and dashboard | Partial: no tracing or alerts |

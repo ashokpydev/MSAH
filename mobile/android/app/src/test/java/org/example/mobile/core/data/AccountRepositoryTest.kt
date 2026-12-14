@@ -11,6 +11,11 @@ import org.example.mobile.core.domain.account.AccountProfile
 import org.example.mobile.core.domain.account.AccountResult
 import org.example.mobile.core.domain.account.CodeDelivery
 import org.example.mobile.core.domain.account.VerificationChallenge
+import org.example.mobile.core.domain.filescan.FileKind
+import org.example.mobile.core.domain.filescan.FileScanFinding
+import org.example.mobile.core.domain.filescan.FileScanRules
+import org.example.mobile.core.domain.filescan.FileScanVerdict
+import org.example.mobile.core.domain.push.PushAlertType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -202,8 +207,12 @@ class AccountRepositoryTest {
         assertNull(tokens.token)
     }
 
-    private suspend fun signedIn(api: FakeApi, tokens: MemoryTokens): BackendAccountRepository {
-        val repository = BackendAccountRepository(api, tokens)
+    private suspend fun signedIn(
+        api: FakeApi,
+        tokens: MemoryTokens,
+        uploads: UploadApi? = null,
+    ): BackendAccountRepository {
+        val repository = BackendAccountRepository(api, tokens, uploads = uploads)
         repository.signIn(email, PASSWORD)
         repository.verify(VerificationChallenge("c1"), "1234")
         return repository
@@ -290,6 +299,129 @@ class AccountRepositoryTest {
             pushCalls += "unregister $authorization $endpoint"
             return Response.success(204, Unit)
         }
+
+        var notificationItems = listOf<NotificationItem>()
+
+        override suspend fun notifications(authorization: String): NotificationListResponse {
+            if (authorization.removePrefix("Bearer ") in rejectAccess) throw httpError(401)
+            return NotificationListResponse(notificationItems)
+        }
+    }
+
+    private class FakeUploads : UploadApi {
+        var error: Throwable? = null
+        var calls = 0
+        var lastConsent: String? = null
+        var lastFileName: String? = null
+        var lastBytes = 0L
+        var response = FileScanResponse(
+            verdict = "suspicious",
+            status = "completed",
+            sha256 = "ab".repeat(32),
+            size = 3,
+            fileType = "apk",
+            findings = listOf(
+                FileScanFindingResponse("apk_manifest", "sms_read_and_send"),
+                FileScanFindingResponse("yara", null),
+            ),
+            packageName = "org.example.sample",
+            sensitivePermissions = listOf("android.permission.READ_SMS"),
+        )
+
+        override suspend fun scanFile(
+            authorization: String,
+            file: okhttp3.MultipartBody.Part,
+            consent: okhttp3.RequestBody,
+        ): FileScanResponse {
+            calls += 1
+            error?.let { throw it }
+            val buffer = okio.Buffer()
+            consent.writeTo(buffer)
+            lastConsent = buffer.readUtf8()
+            lastFileName = file.headers?.get("Content-Disposition")
+            lastBytes = file.body.contentLength()
+            return response
+        }
+    }
+
+    @Test
+    fun alertsAreMappedAndSortedNewestFirst() = runTest {
+        val api = FakeApi()
+        val repository = signedIn(api, MemoryTokens())
+        api.notificationItems = listOf(
+            NotificationItem("1", "incident", null, "2026-01-01T10:00:00Z"),
+            NotificationItem("2", "investigation", "2026-01-02T00:00:00Z", "2026-01-02T10:00:00Z"),
+            NotificationItem("3", "something_new", null, "not a time"),
+        )
+        val alerts = (repository.alerts() as AccountResult.Success).value
+        assertEquals(listOf("2", "1", "3"), alerts.map { it.id })
+        assertEquals(PushAlertType.INVESTIGATION, alerts[0].type)
+        assertTrue(alerts[0].read)
+        assertFalse(alerts[1].read)
+        assertEquals(PushAlertType.SECURITY_ALERT, alerts[2].type)
+        assertNull(alerts[2].createdAt)
+    }
+
+    @Test
+    fun fileScanSendsConsentAndNoFileName() = runTest {
+        val uploads = FakeUploads()
+        val repository = signedIn(FakeApi(), MemoryTokens(), uploads)
+        val report = (repository.scanFile(byteArrayOf(1, 2, 3)) as AccountResult.Success).value
+        assertEquals("true", uploads.lastConsent)
+        assertEquals(3L, uploads.lastBytes)
+        assertEquals("form-data; name=\"file\"; filename=\"upload.bin\"", uploads.lastFileName)
+        assertEquals(FileScanVerdict.SUSPICIOUS, report.verdict)
+        assertTrue(report.complete)
+        assertEquals(FileKind.APK, report.kind)
+        // Findings without a name are dropped rather than shown blank.
+        assertEquals(listOf(FileScanFinding("apk_manifest", "sms_read_and_send")), report.findings)
+    }
+
+    @Test
+    fun fileScanRejectsEmptyAndOversizedFilesWithoutUploading() = runTest {
+        val uploads = FakeUploads()
+        val repository = signedIn(FakeApi(), MemoryTokens(), uploads)
+        assertEquals(failure(AccountFailure.FILE_EMPTY), repository.scanFile(ByteArray(0)))
+        assertEquals(
+            failure(AccountFailure.FILE_TOO_LARGE),
+            repository.scanFile(ByteArray(FileScanRules.MAX_BYTES.toInt() + 1)),
+        )
+        assertEquals(0, uploads.calls)
+    }
+
+    @Test
+    fun fileScanErrorsMapToSpecificFailures() = runTest {
+        val uploads = FakeUploads()
+        val repository = signedIn(FakeApi(), MemoryTokens(), uploads)
+        val cases = mapOf(
+            413 to AccountFailure.FILE_TOO_LARGE,
+            422 to AccountFailure.FILE_EMPTY,
+            429 to AccountFailure.RATE_LIMITED,
+            503 to AccountFailure.UNAVAILABLE,
+            500 to AccountFailure.SERVER,
+        )
+        cases.forEach { (code, expected) ->
+            uploads.error = httpError(code)
+            assertEquals("HTTP $code", failure(expected), repository.scanFile(byteArrayOf(1)))
+        }
+        uploads.error = IOException("offline")
+        assertEquals(failure(AccountFailure.OFFLINE), repository.scanFile(byteArrayOf(1)))
+    }
+
+    @Test
+    fun fileScanWithoutUploadClientIsNotConfigured() = runTest {
+        val repository = signedIn(FakeApi(), MemoryTokens())
+        assertEquals(failure(AccountFailure.NOT_CONFIGURED), repository.scanFile(byteArrayOf(1)))
+    }
+
+    @Test
+    fun unknownVerdictAndIncompleteStatusAreNeverReportedAsSafe() = runTest {
+        val uploads = FakeUploads()
+        uploads.response = uploads.response.copy(verdict = "clean", status = "incomplete", findings = null)
+        val repository = signedIn(FakeApi(), MemoryTokens(), uploads)
+        val report = (repository.scanFile(byteArrayOf(1)) as AccountResult.Success).value
+        assertEquals(FileScanVerdict.UNKNOWN, report.verdict)
+        assertFalse(report.complete)
     }
 
     @Test

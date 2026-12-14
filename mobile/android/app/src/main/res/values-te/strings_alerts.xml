@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="alerts_sign_in">మీ ఖాతాకు పంపిన అలర్ట్‌లు చూడటానికి సైన్ ఇన్ చేయండి.</string>
+    <string name="alerts_offline">ఆఫ్‌లైన్ మోడ్ ఆన్‌లో ఉన్నప్పుడు అలర్ట్‌లు ఆగిపోతాయి.</string>
+    <string name="alerts_loading">అలర్ట్‌లు లోడ్ అవుతున్నాయి…</string>
+    <string name="alerts_empty_body">సర్వర్ మీ ఖాతాకు సంబంధించి ఏదైనా కనుగొంటే, అది ఇక్కడ కనిపిస్తుంది.</string>
+    <string name="alerts_error">అలర్ట్‌లు లోడ్ చేయలేకపోయాం.</string>
+    <string name="alerts_refresh">రిఫ్రెష్</string>
+    <string name="alerts_new">కొత్తది</string>
+    <string name="alerts_type_incident">సంఘటన అప్‌డేట్</string>
+    <string name="alerts_type_investigation">తనిఖీ పూర్తయింది</string>
+    <string name="alerts_type_account">ఖాతా కార్యకలాపం</string>
+    <string name="alerts_type_security">భద్రతా అలర్ట్</string>
+    <string name="alerts_body_incident">మీ ఖాతాలో ఒక సంఘటన సృష్టించబడింది లేదా మారింది.</string>
+    <string name="alerts_body_investigation">మీరు అడిగిన తనిఖీకి ఫలితం వచ్చింది.</string>
+    <string name="alerts_body_account">మీ ఖాతాలో ఏదో మారింది.</string>
+    <string name="alerts_body_security">ఒక ఫైల్ లేదా తనిఖీ మీ దృష్టి కోరుతోంది.</string>
+    <string name="alerts_status_account">ఖాతాతో</string>
+</resources>

@@ -23,14 +23,15 @@ class AppContainer(context: Context) {
     /** Shared so Settings, Home and the account screen react to the same switch. */
     val offlineMode = OfflineModeSetting(settingsRepository, locked = BuildConfig.OFFLINE_ONLY)
 
+    // The offline-only build never creates a network client.
+    private val backendUrl = BuildConfig.BACKEND_BASE_URL.takeIf { it.isNotBlank() && !BuildConfig.OFFLINE_ONLY }
+
     /** Accounts need a backend; builds without BACKEND_BASE_URL show sign-in as unavailable. */
     val account: AccountGateway = BackendAccountRepository(
-        // The offline-only build never creates a network client.
-        api = BuildConfig.BACKEND_BASE_URL
-            .takeIf { it.isNotBlank() && !BuildConfig.OFFLINE_ONLY }
-            ?.let(BackendClient::create),
+        api = backendUrl?.let(BackendClient::create),
         tokens = SecureSessionTokenStore(context),
         offlineMode = { offlineMode.enabled.value },
+        uploads = backendUrl?.let(BackendClient::createUploads),
     )
 
     /** Self-hosted push alerts (UnifiedPush); a no-op in the offline-only version. */

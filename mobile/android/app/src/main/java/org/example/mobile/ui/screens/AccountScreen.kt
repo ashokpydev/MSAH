@@ -493,7 +493,9 @@ private fun failureMessage(failure: AccountFailure): String = stringResource(
         AccountFailure.CODE_EXPIRED -> R.string.account_error_code_expired
         AccountFailure.SESSION_EXPIRED -> R.string.account_error_session
         AccountFailure.CODE_NOT_DELIVERED -> R.string.account_error_code_not_delivered
-        AccountFailure.SERVER -> R.string.account_error_server
+        AccountFailure.SERVER, AccountFailure.UNAVAILABLE, AccountFailure.FILE_TOO_LARGE,
+        AccountFailure.FILE_EMPTY, AccountFailure.RATE_LIMITED,
+        -> R.string.account_error_server
     },
 )
 

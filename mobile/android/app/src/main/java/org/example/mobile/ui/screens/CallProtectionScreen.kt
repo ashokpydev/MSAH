@@ -43,6 +43,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import org.example.mobile.R
+import org.example.mobile.ui.components.securitySwitchColors
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Inbox
 import org.example.mobile.ui.components.InlineEmpty
@@ -273,7 +274,7 @@ private fun SwitchRow(title: String, body: String, checked: Boolean, onChange: (
             Text(title, style = MaterialTheme.typography.bodyLarge)
             NoteText(body)
         }
-        Switch(checked = checked, onCheckedChange = onChange)
+        Switch(checked = checked, onCheckedChange = onChange, colors = securitySwitchColors())
     }
 }
 

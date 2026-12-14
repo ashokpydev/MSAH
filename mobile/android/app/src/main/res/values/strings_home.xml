@@ -7,9 +7,6 @@
     <string name="home_hero_moderate">A few settings to tighten</string>
     <string name="home_hero_high">Your phone needs attention</string>
     <string name="home_hero_unknown">Let\'s check your phone</string>
-    <string name="home_stat_checks">Recent checks</string>
-    <string name="home_stat_calls">Call protection</string>
-    <string name="home_stat_incidents">Open incidents</string>
     <string name="home_actions_subtitle">Checked on this phone. Nothing is sent.</string>
     <string name="home_tips_title">Stay one step ahead</string>
     <string name="home_tips_subtitle">Swipe for the scams to watch out for</string>

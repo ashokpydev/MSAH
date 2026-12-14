@@ -65,7 +65,7 @@
     <string name="settings_privacy_body">Checks run on this device. Message, link and QR content is not saved or sent. Call lists, history and incidents are encrypted on this device and can be deleted below.</string>
     <string name="settings_services">Service connections</string>
     <string name="settings_support">Support and information</string>
-    <string name="settings_notifications">Notification center</string>
+    <string name="settings_notifications">Notifications</string>
     <string name="settings_incidents">Incident records</string>
     <string name="settings_family">Family sharing</string>
     <string name="settings_account">Account and sign-in</string>

@@ -7,9 +7,6 @@
     <string name="home_hero_moderate">కొన్ని సెట్టింగ్‌లు సరిచేయాలి</string>
     <string name="home_hero_high">మీ ఫోన్‌కు శ్రద్ధ అవసరం</string>
     <string name="home_hero_unknown">మీ ఫోన్‌ను తనిఖీ చేద్దాం</string>
-    <string name="home_stat_checks">ఇటీవలి తనిఖీలు</string>
-    <string name="home_stat_calls">కాల్ రక్షణ</string>
-    <string name="home_stat_incidents">తెరిచిన ఘటనలు</string>
     <string name="home_actions_subtitle">ఈ ఫోన్‌లోనే తనిఖీ అవుతుంది. ఏదీ పంపబడదు.</string>
     <string name="home_tips_title">ఒక అడుగు ముందుండండి</string>
     <string name="home_tips_subtitle">జాగ్రత్తగా ఉండాల్సిన మోసాల కోసం స్వైప్ చేయండి</string>

@@ -59,6 +59,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.example.mobile.ui.theme.SecurityShapes
 import org.example.mobile.ui.theme.SecuritySpacing
 
 /**
@@ -284,10 +285,10 @@ fun ToolTile(
     val tint = accentTint(colors)
     Surface(
         modifier = modifier
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(SecurityShapes.card))
             .clickable(role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) {},
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(SecurityShapes.card),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
     ) {
@@ -318,7 +319,7 @@ fun BannerCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val shape = RoundedCornerShape(20.dp)
+    val shape = RoundedCornerShape(SecurityShapes.card)
     Row(
         modifier
             .fillMaxWidth()

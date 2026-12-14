@@ -47,6 +47,11 @@ class DisabledPushRegistrar : PushRegistrar {
     override fun disable() = Unit
 }
 
+/** Intent extra set on the alert notification so the app opens the alerts inbox. */
+object PushIntents {
+    const val EXTRA_OPEN_ALERTS = "org.example.mobile.extra.OPEN_ALERTS"
+}
+
 /** Alert types a wake-up ping can name. Anything else is treated as a generic alert. */
 enum class PushAlertType { INCIDENT, INVESTIGATION, SECURITY_ALERT, ACCOUNT }
 

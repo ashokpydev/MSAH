@@ -105,7 +105,12 @@ fun PushAlertsSetting(registrar: PushRegistrar) {
                 )
             }
         }
-        Switch(checked = checked, onCheckedChange = null, enabled = status != PushStatus.CONNECTING)
+        Switch(
+            checked = checked,
+            onCheckedChange = null,
+            enabled = status != PushStatus.CONNECTING,
+            colors = securitySwitchColors(),
+        )
     }
 }
 

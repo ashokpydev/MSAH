@@ -89,7 +89,9 @@ import org.example.mobile.ui.screens.IncidentActions
 import org.example.mobile.ui.screens.IncidentsScreen
 import org.example.mobile.ui.screens.ManualCheckScreen
 import org.example.mobile.ui.screens.NetworkScreen
-import org.example.mobile.ui.screens.NotificationsScreen
+import org.example.mobile.ui.screens.AlertsScreen
+import org.example.mobile.ui.screens.FileScanActions
+import org.example.mobile.ui.screens.FileScanScreen
 import org.example.mobile.ui.screens.OnboardingScreen
 import org.example.mobile.ui.screens.OtpPrivacyScreen
 import org.example.mobile.ui.screens.ProtectionCenterScreen
@@ -101,6 +103,13 @@ import org.example.mobile.ui.state.AccountViewModel
 import org.example.mobile.ui.state.ManualCheckMode
 import org.example.mobile.ui.state.SecurityAppUiState
 import org.example.mobile.ui.state.SecurityAppViewModel
+import org.example.mobile.ui.state.AlertsViewModel
+import org.example.mobile.ui.state.FileScanViewModel
+import org.example.mobile.ui.state.ServerFeatureViewModelFactory
+import org.example.mobile.BuildConfig
+import org.example.mobile.SecurityApplication
+import androidx.compose.runtime.remember
+import androidx.lifecycle.viewmodel.compose.viewModel
 import org.example.mobile.ui.theme.SecuritySpacing
 
 private data class MainDestination(val route: String, val label: Int, val icon: ImageVector)
@@ -121,11 +130,12 @@ fun SecurityApplicationContent(
     sharedText: String,
     shareEvent: Int,
     onLanguageChanged: () -> Unit,
+    openAlertsEvent: Int = 0,
 ) {
     if (!state.onboardingComplete) {
         OnboardingScreen(onComplete = viewModel::completeOnboarding)
     } else {
-        SecurityNavigation(state, viewModel, accountViewModel, sharedText, shareEvent, onLanguageChanged)
+        SecurityNavigation(state, viewModel, accountViewModel, sharedText, shareEvent, openAlertsEvent, onLanguageChanged)
     }
 }
 
@@ -136,6 +146,7 @@ private fun SecurityNavigation(
     accountViewModel: AccountViewModel,
     sharedText: String,
     shareEvent: Int,
+    openAlertsEvent: Int,
     onLanguageChanged: () -> Unit,
 ) {
     val navController = rememberNavController()
@@ -163,6 +174,14 @@ private fun SecurityNavigation(
             viewModel.acceptSharedText(sharedText)
             navigate(SecurityRoutes.CHECK)
         }
+    }
+
+    LaunchedEffect(openAlertsEvent) {
+        if (openAlertsEvent > 0) navigate(SecurityRoutes.NOTIFICATIONS)
+    }
+
+    val serverFeatures = remember(context) {
+        (context.applicationContext as SecurityApplication).container.let(::ServerFeatureViewModelFactory)
     }
 
     Scaffold(
@@ -209,7 +228,25 @@ private fun SecurityNavigation(
                     ProtectionCenterScreen(state = state, onNavigate = navigate)
                 }
                 composable(SecurityRoutes.SCAN) {
-                    ScanCenterScreen(onNavigate = navigate, onCheck = openCheck)
+                    ScanCenterScreen(
+                        onNavigate = navigate,
+                        onCheck = openCheck,
+                        fileScanAvailable = !BuildConfig.OFFLINE_ONLY && BuildConfig.BACKEND_BASE_URL.isNotBlank(),
+                    )
+                }
+                composable(SecurityRoutes.FILES) {
+                    val files: FileScanViewModel = viewModel(factory = serverFeatures)
+                    val fileState by files.state.collectAsStateWithLifecycle()
+                    FileScanScreen(
+                        state = fileState,
+                        actions = FileScanActions(
+                            onShown = files::refreshAccess,
+                            onConsentChange = files::setConsent,
+                            onScan = files::scan,
+                            onClear = files::clear,
+                            onOpenAccount = { navigate(SecurityRoutes.ACCOUNT) },
+                        ),
+                    )
                 }
                 composable(SecurityRoutes.ASSISTANT) {
                     AssistantScreen(
@@ -317,7 +354,11 @@ private fun SecurityNavigation(
                         ),
                     )
                 }
-                composable(SecurityRoutes.NOTIFICATIONS) { NotificationsScreen() }
+                composable(SecurityRoutes.NOTIFICATIONS) {
+                    val alerts: AlertsViewModel = viewModel(factory = serverFeatures)
+                    val alertState by alerts.state.collectAsStateWithLifecycle()
+                    AlertsScreen(alertState, onRefresh = alerts::refresh, onOpenAccount = { navigate(SecurityRoutes.ACCOUNT) })
+                }
                 composable(SecurityRoutes.FAMILY) { FamilyScreen() }
                 composable(SecurityRoutes.OTP_PRIVACY) { OtpPrivacyScreen() }
             }
@@ -326,8 +367,21 @@ private fun SecurityNavigation(
 }
 
 private fun navigateToMainDestination(navController: NavHostController, route: String) {
-    val current = navController.currentBackStackEntry?.destination?.route
+    var current = navController.currentBackStackEntry?.destination?.route
     val start = navController.graph.findStartDestination()
+    // Pages opened from the top bar (account, incidents, alerts) belong to another tab than the
+    // one whose stack they were pushed on. Close them first, or saving and restoring that tab
+    // would bring them back instead of the tab's own page.
+    val tabRoot = mainDestinations.map { it.route }
+        .filter { it != start.route }
+        .firstOrNull { tab -> runCatching { navController.getBackStackEntry(tab) }.isSuccess }
+        ?: SecurityRoutes.HOME
+    if (current != null && current !in mainDestinations.map { it.route } &&
+        selectedDestination(current) != selectedDestination(tabRoot)
+    ) {
+        navController.popBackStack(tabRoot, inclusive = false)
+        current = navController.currentBackStackEntry?.destination?.route
+    }
     // The start tab is always at the bottom of the back stack. Pages opened from it (for example
     // Device security from Home) are saved under it by the save/restore below, so navigating to
     // it with restoreState would bring that page straight back. Pop to it instead.
@@ -352,7 +406,7 @@ private fun navigateToMainDestination(navController: NavHostController, route: S
 private fun selectedDestination(route: String?): String = when (route) {
     SecurityRoutes.HOME -> SecurityRoutes.HOME
     SecurityRoutes.SCAN, SecurityRoutes.CHECK, SecurityRoutes.RESULT, SecurityRoutes.QR,
-    SecurityRoutes.APPS -> SecurityRoutes.SCAN
+    SecurityRoutes.APPS, SecurityRoutes.FILES -> SecurityRoutes.SCAN
     SecurityRoutes.ASSISTANT -> SecurityRoutes.ASSISTANT
     SecurityRoutes.SETTINGS, SecurityRoutes.ACCOUNT, SecurityRoutes.NOTIFICATIONS -> SecurityRoutes.SETTINGS
     else -> SecurityRoutes.PROTECTION
@@ -375,6 +429,7 @@ private fun routeTitle(route: String?, state: SecurityAppUiState): Int = when (r
     SecurityRoutes.DEVICE -> R.string.device_title
     SecurityRoutes.NETWORK -> R.string.network_title
     SecurityRoutes.APPS -> R.string.apps_title
+    SecurityRoutes.FILES -> R.string.files_title
     SecurityRoutes.ACCOUNT -> R.string.account_title
     SecurityRoutes.NOTIFICATIONS -> R.string.notifications_title
     SecurityRoutes.INCIDENTS -> R.string.incidents_title
@@ -479,9 +534,9 @@ private fun TopBarIcon(icon: ImageVector, label: String, onClick: () -> Unit, sh
 
 @Composable
 private fun navItemColors() = NavigationBarItemDefaults.colors(
-    selectedIconColor = MaterialTheme.colorScheme.primary,
+    selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
     selectedTextColor = MaterialTheme.colorScheme.primary,
-    indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
+    indicatorColor = MaterialTheme.colorScheme.primaryContainer,
     unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
     unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
 )
@@ -520,7 +575,7 @@ private fun MainNavigationRail(selectedRoute: String, onSelect: (String) -> Unit
                 colors = NavigationRailItemDefaults.colors(
                     selectedIconColor = MaterialTheme.colorScheme.primary,
                     selectedTextColor = MaterialTheme.colorScheme.primary,
-                    indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
+                    indicatorColor = MaterialTheme.colorScheme.primaryContainer,
                 ),
             )
         }

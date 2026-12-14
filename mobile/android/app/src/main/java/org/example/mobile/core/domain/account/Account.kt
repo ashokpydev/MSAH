@@ -1,6 +1,8 @@
 package org.example.mobile.core.domain.account
 
+import org.example.mobile.core.domain.alerts.AccountAlert
 import org.example.mobile.core.domain.call.PhoneNumbers
+import org.example.mobile.core.domain.filescan.FileScanReport
 
 /** A sign-in identifier in the canonical form the backend stores. */
 sealed interface AccountIdentifier {
@@ -24,6 +26,11 @@ enum class AccountFailure {
     SESSION_EXPIRED,
     /** The server could not send a verification code (for example, no email address). */
     CODE_NOT_DELIVERED,
+    /** The server has this feature switched off. */
+    UNAVAILABLE,
+    FILE_TOO_LARGE,
+    FILE_EMPTY,
+    RATE_LIMITED,
     SERVER,
 }
 
@@ -75,6 +82,17 @@ interface AccountGateway {
 
     /** Removes [endpoint], or every endpoint of the account when it is null. */
     suspend fun unregisterPushEndpoint(endpoint: String?): AccountResult<Unit> =
+        AccountResult.Failure(AccountFailure.NOT_CONFIGURED)
+
+    /** Alerts the server recorded for this account, newest first. */
+    suspend fun alerts(): AccountResult<List<AccountAlert>> =
+        AccountResult.Failure(AccountFailure.NOT_CONFIGURED)
+
+    /**
+     * Sends [content] for scanning after the user consented. The file name is never sent;
+     * the server neither stores nor returns the file.
+     */
+    suspend fun scanFile(content: ByteArray): AccountResult<FileScanReport> =
         AccountResult.Failure(AccountFailure.NOT_CONFIGURED)
 }
 

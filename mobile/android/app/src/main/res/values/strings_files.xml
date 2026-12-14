@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="files_title">Scan a file</string>
+    <string name="files_supporting">APKs and documents someone sent you</string>
+    <string name="files_intro">Checks a file you choose against malware signatures and Android permission rules on your server. Use it before installing an APK or opening a document from someone you don\'t know.</string>
+    <string name="files_consent">Send this file to the scanning server. It is checked in memory and not kept. The file name is not sent.</string>
+    <string name="files_limit">One file at a time, up to 20 MB.</string>
+    <string name="files_choose">Choose a file</string>
+    <string name="files_choose_another">Scan another file</string>
+    <string name="files_consent_needed">Tick the box above to choose a file.</string>
+    <string name="files_scanning">Scanning…</string>
+    <string name="files_picked">%1$s · %2$s</string>
+
+    <string name="files_verdict_malicious">Known malware found</string>
+    <string name="files_verdict_malicious_body">Do not install or open this file. Delete it, and tell the person who sent it.</string>
+    <string name="files_verdict_suspicious">Warning signs found</string>
+    <string name="files_verdict_suspicious_body">Don\'t install or open it unless you trust where it came from and why it needs these abilities.</string>
+    <string name="files_verdict_unknown">No known threats found</string>
+    <string name="files_verdict_unknown_body">Nothing matched our signatures or rules. That does not prove the file is safe: only install apps from stores and people you trust.</string>
+    <string name="files_incomplete">Some checks could not run, so this result is incomplete.</string>
+
+    <string name="files_findings_title">What was found</string>
+    <string name="files_source_clamav">Antivirus signature</string>
+    <string name="files_source_yara">Detection rule</string>
+    <string name="files_source_manifest">App permissions</string>
+    <string name="files_finding_accessibility_with_sms">Can control the screen and read incoming SMS, a pattern used to steal OTPs.</string>
+    <string name="files_finding_accessibility_with_overlay">Can control the screen and draw over other apps, a pattern used to fake bank screens.</string>
+    <string name="files_finding_sms_read_and_send">Can read and send SMS.</string>
+    <string name="files_finding_notification_listener_with_sms">Can read your notifications and incoming SMS.</string>
+    <string name="files_finding_device_admin_with_install">Asks to be a device admin and to install other apps.</string>
+    <string name="files_finding_malformed_archive">The app file is deliberately malformed, a trick used to hide from checks.</string>
+
+    <string name="files_details_title">File details</string>
+    <string name="files_detail_type">Type</string>
+    <string name="files_detail_size">Size</string>
+    <string name="files_detail_package">App package</string>
+    <string name="files_detail_hash">Fingerprint (SHA-256)</string>
+    <string name="files_detail_permissions">Sensitive permissions</string>
+    <string name="files_kind_apk">Android app (APK)</string>
+    <string name="files_kind_zip">Archive</string>
+    <string name="files_kind_pdf">PDF document</string>
+    <string name="files_kind_executable">Computer program</string>
+    <string name="files_kind_other">Other file</string>
+
+    <string name="files_error_too_large">This file is larger than 20 MB.</string>
+    <string name="files_error_empty">This file is empty or could not be read.</string>
+    <string name="files_error_rate">You have scanned 20 files in the last hour. Try again later.</string>
+    <string name="files_error_unavailable">File scanning is switched off on this server.</string>
+    <string name="files_error_offline">Can\'t reach the server. Check your connection and try again.</string>
+    <string name="files_error_session">Your session has ended. Sign in again to scan files.</string>
+    <string name="files_error_server">The server could not scan this file. Try again later.</string>
+
+    <string name="files_blocked_build">File scanning needs the online version of the app.</string>
+    <string name="files_blocked_offline">Turn off Offline mode in Settings to scan files.</string>
+    <string name="files_blocked_sign_in">Sign in to scan files. Scans run on your server and are limited per account.</string>
+    <string name="files_go_sign_in">Go to account</string>
+</resources>

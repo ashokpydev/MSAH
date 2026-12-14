@@ -89,7 +89,7 @@ class SecurityAppSmokeTest {
         composeRule.onNodeWithText("All checks").performScrollTo().assertIsDisplayed()
 
         composeRule.onNodeWithText("Home").performClick()
-        composeRule.onNodeWithText("Check something").assertIsDisplayed()
+        composeRule.onNodeWithText("Check something").performScrollTo().assertIsDisplayed()
         composeRule.onAllNodesWithText("All checks").fetchSemanticsNodes().let { assert(it.isEmpty()) }
     }
 
@@ -97,12 +97,13 @@ class SecurityAppSmokeTest {
     fun homeShowsHeroActionsAndSafetyTips() {
         openDashboard()
         composeRule.onNodeWithText("Review device").assertIsDisplayed()
-        composeRule.onNodeWithText("Open incidents").assertIsDisplayed()
+        composeRule.onNodeWithText("One-time codes").assertIsDisplayed()
+        composeRule.onNodeWithText("Call 1930").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Not sure? Ask first.").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Stay one step ahead").performScrollTo().assertIsDisplayed()
-        // The tip sits in a horizontal pager; bring the emergency card below it into view first.
-        composeRule.onNodeWithText("Call 1930").performScrollTo()
-        composeRule.onNodeWithText("Banks never ask for your OTP").assertIsDisplayed()
+        // The tip sits in a horizontal pager, so performScrollTo would scroll the pager, not the
+        // page; the section title above it was brought into view instead.
+        composeRule.onNodeWithText("Banks never ask for your OTP").assertExists()
     }
 
     @Test

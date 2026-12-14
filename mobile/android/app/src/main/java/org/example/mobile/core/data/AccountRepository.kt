@@ -11,6 +11,16 @@ import org.example.mobile.core.domain.account.AccountProfile
 import org.example.mobile.core.domain.account.AccountResult
 import org.example.mobile.core.domain.account.CodeDelivery
 import org.example.mobile.core.domain.account.VerificationChallenge
+import org.example.mobile.core.domain.alerts.AccountAlert
+import org.example.mobile.core.domain.alerts.AccountAlerts
+import org.example.mobile.core.domain.filescan.FileKind
+import org.example.mobile.core.domain.filescan.FileScanFinding
+import org.example.mobile.core.domain.filescan.FileScanReport
+import org.example.mobile.core.domain.filescan.FileScanRules
+import org.example.mobile.core.domain.filescan.FileScanVerdict
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
+import okhttp3.RequestBody.Companion.toRequestBody
 import retrofit2.HttpException
 import retrofit2.Response
 import java.io.IOException
@@ -46,6 +56,7 @@ class SecureSessionTokenStore(context: Context) : SessionTokenStore {
 class BackendAccountRepository(
     private val api: BackendApi?,
     private val tokens: SessionTokenStore,
+    private val uploads: UploadApi? = null,
     private val offlineMode: () -> Boolean = { false },
 ) : AccountGateway {
     @Volatile
@@ -106,6 +117,23 @@ class BackendAccountRepository(
     override suspend fun unregisterPushEndpoint(endpoint: String?): AccountResult<Unit> =
         authorized { api, bearer -> api.unregisterPush(bearer, endpoint).requireSuccess() }
 
+    override suspend fun alerts(): AccountResult<List<AccountAlert>> =
+        authorized { api, bearer -> AccountAlerts.sorted(api.notifications(bearer).items.map { it.toAlert() }) }
+
+    override suspend fun scanFile(content: ByteArray): AccountResult<FileScanReport> {
+        val upload = uploads ?: return AccountResult.Failure(AccountFailure.NOT_CONFIGURED)
+        if (content.isEmpty()) return AccountResult.Failure(AccountFailure.FILE_EMPTY)
+        if (content.size > FileScanRules.MAX_BYTES) return AccountResult.Failure(AccountFailure.FILE_TOO_LARGE)
+        // A fixed part name: the user's file name is never sent.
+        val part = MultipartBody.Part.createFormData(
+            "file",
+            "upload.bin",
+            content.toRequestBody(OCTET_STREAM),
+        )
+        val consent = "true".toRequestBody(TEXT_PLAIN)
+        return authorized(::fileScanFailure) { _, bearer -> upload.scanFile(bearer, part, consent).toReport() }
+    }
+
     private fun saveSession(response: TokenResponse) {
         tokens.saveRefreshToken(response.refreshToken)
         accessToken = response.accessToken
@@ -117,11 +145,14 @@ class BackendAccountRepository(
     }
 
     /** Runs [block] with a bearer token, refreshing it once if the server rejects it. */
-    private suspend fun <T> authorized(block: suspend (BackendApi, String) -> T): AccountResult<T> {
+    private suspend fun <T> authorized(
+        onHttpError: (Int) -> AccountFailure = ::authorizedFailure,
+        block: suspend (BackendApi, String) -> T,
+    ): AccountResult<T> {
         if (api == null) return AccountResult.Failure(AccountFailure.NOT_CONFIGURED)
         val current = accessToken
         if (current != null) {
-            val first = call(::authorizedFailure) { block(it, bearer(current)) }
+            val first = call(onHttpError) { block(it, bearer(current)) }
             if (!(first is AccountResult.Failure && first.reason == AccountFailure.SESSION_EXPIRED)) {
                 return first
             }
@@ -130,7 +161,7 @@ class BackendAccountRepository(
             is AccountResult.Failure -> return refreshed
             is AccountResult.Success -> refreshed.value
         }
-        val second = call(::authorizedFailure) { block(it, bearer(fresh)) }
+        val second = call(onHttpError) { block(it, bearer(fresh)) }
         if (second is AccountResult.Failure && second.reason == AccountFailure.SESSION_EXPIRED) {
             clearSession()
         }
@@ -222,6 +253,40 @@ class BackendAccountRepository(
 
         fun authorizedFailure(code: Int) =
             if (code == 401) AccountFailure.SESSION_EXPIRED else AccountFailure.SERVER
+
+        /** 401 still means the session expired, so the token is refreshed once. */
+        fun fileScanFailure(code: Int) = when (code) {
+            401 -> AccountFailure.SESSION_EXPIRED
+            413 -> AccountFailure.FILE_TOO_LARGE
+            422 -> AccountFailure.FILE_EMPTY
+            429 -> AccountFailure.RATE_LIMITED
+            503 -> AccountFailure.UNAVAILABLE
+            else -> AccountFailure.SERVER
+        }
+
+        val OCTET_STREAM = "application/octet-stream".toMediaType()
+        val TEXT_PLAIN = "text/plain".toMediaType()
+
+        fun NotificationItem.toAlert() = AccountAlert(
+            id = id,
+            type = AccountAlerts.typeFromWire(type),
+            createdAt = AccountAlerts.parseTime(createdAt),
+            read = readAt != null,
+        )
+
+        fun FileScanResponse.toReport() = FileScanReport(
+            verdict = FileScanVerdict.fromWire(verdict),
+            complete = status == "completed",
+            kind = FileKind.fromWire(fileType),
+            sizeBytes = size ?: 0,
+            sha256 = sha256.orEmpty(),
+            findings = findings.orEmpty().mapNotNull { item ->
+                val rule = item.finding ?: return@mapNotNull null
+                FileScanFinding(source = item.source.orEmpty(), rule = rule)
+            },
+            packageName = packageName,
+            sensitivePermissions = sensitivePermissions.orEmpty(),
+        )
 
         fun refreshFailure(code: Int) =
             if (code in 500..599) AccountFailure.SERVER else AccountFailure.SESSION_EXPIRED

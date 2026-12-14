@@ -42,7 +42,7 @@ fun OfflineModeSwitch(enabled: Boolean, onChange: (Boolean) -> Unit, locked: Boo
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Switch(checked = enabled, onCheckedChange = null, enabled = !locked)
+        Switch(checked = enabled, onCheckedChange = null, enabled = !locked, colors = securitySwitchColors())
     }
 }
 

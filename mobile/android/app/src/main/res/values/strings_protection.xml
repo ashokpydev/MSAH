@@ -136,7 +136,6 @@
     <string name="device_desc_moderate">A few settings need your attention.</string>
     <string name="device_desc_high">Important settings need attention now.</string>
     <string name="checks_all_passed">All checks passed</string>
-    <string name="protection_status_title">Protection status</string>
     <string name="protection_summary_body">Each area below runs on this device. Tap one to see the evidence and what you can do.</string>
     <string name="recent_checks_title">Recent checks</string>
     <string name="recent_checks_empty">Nothing checked yet. Results are kept only until you close the app.</string>

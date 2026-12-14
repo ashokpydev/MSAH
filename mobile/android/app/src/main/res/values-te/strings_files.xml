@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="files_title">ఫైల్ స్కాన్ చేయండి</string>
+    <string name="files_supporting">ఎవరో పంపిన APKలు, డాక్యుమెంట్‌లు</string>
+    <string name="files_intro">మీరు ఎంచుకున్న ఫైల్‌ను మీ సర్వర్‌లో మాల్‌వేర్ సిగ్నేచర్‌లు, Android అనుమతి నియమాలతో తనిఖీ చేస్తుంది. తెలియని వారి నుంచి వచ్చిన APKను ఇన్‌స్టాల్ చేసే ముందు లేదా డాక్యుమెంట్ తెరిచే ముందు ఉపయోగించండి.</string>
+    <string name="files_consent">ఈ ఫైల్‌ను స్కానింగ్ సర్వర్‌కు పంపండి. ఇది మెమరీలో మాత్రమే తనిఖీ చేయబడుతుంది, నిల్వ చేయబడదు. ఫైల్ పేరు పంపబడదు.</string>
+    <string name="files_limit">ఒకసారి ఒక ఫైల్, 20 MB వరకు.</string>
+    <string name="files_choose">ఫైల్ ఎంచుకోండి</string>
+    <string name="files_choose_another">మరో ఫైల్ స్కాన్ చేయండి</string>
+    <string name="files_consent_needed">ఫైల్ ఎంచుకోవడానికి పై బాక్స్‌ను టిక్ చేయండి.</string>
+    <string name="files_scanning">స్కాన్ చేస్తోంది…</string>
+    <string name="files_picked">%1$s · %2$s</string>
+
+    <string name="files_verdict_malicious">తెలిసిన మాల్‌వేర్ కనుగొనబడింది</string>
+    <string name="files_verdict_malicious_body">ఈ ఫైల్‌ను ఇన్‌స్టాల్ చేయవద్దు లేదా తెరవవద్దు. దీన్ని తొలగించి, పంపిన వ్యక్తికి చెప్పండి.</string>
+    <string name="files_verdict_suspicious">హెచ్చరిక సంకేతాలు కనుగొనబడ్డాయి</string>
+    <string name="files_verdict_suspicious_body">ఇది ఎక్కడి నుంచి వచ్చిందో, ఈ సామర్థ్యాలు ఎందుకు కావాలో నమ్మకం లేకపోతే ఇన్‌స్టాల్ చేయవద్దు లేదా తెరవవద్దు.</string>
+    <string name="files_verdict_unknown">తెలిసిన ముప్పులు కనుగొనబడలేదు</string>
+    <string name="files_verdict_unknown_body">మా సిగ్నేచర్‌లు, నియమాలలో ఏదీ సరిపోలలేదు. అంటే ఫైల్ సురక్షితమని నిరూపణ కాదు: నమ్మకమైన స్టోర్‌లు, వ్యక్తుల నుంచి మాత్రమే యాప్‌లు ఇన్‌స్టాల్ చేయండి.</string>
+    <string name="files_incomplete">కొన్ని తనిఖీలు జరగలేదు, కాబట్టి ఈ ఫలితం అసంపూర్ణం.</string>
+
+    <string name="files_findings_title">ఏమి కనుగొనబడింది</string>
+    <string name="files_source_clamav">యాంటీవైరస్ సిగ్నేచర్</string>
+    <string name="files_source_yara">గుర్తింపు నియమం</string>
+    <string name="files_source_manifest">యాప్ అనుమతులు</string>
+    <string name="files_finding_accessibility_with_sms">స్క్రీన్‌ను నియంత్రించి వచ్చే SMSలు చదవగలదు. OTPలు దొంగిలించడానికి ఉపయోగించే పద్ధతి.</string>
+    <string name="files_finding_accessibility_with_overlay">స్క్రీన్‌ను నియంత్రించి ఇతర యాప్‌లపై చూపగలదు. నకిలీ బ్యాంక్ స్క్రీన్‌లకు ఉపయోగించే పద్ధతి.</string>
+    <string name="files_finding_sms_read_and_send">SMSలు చదవగలదు, పంపగలదు.</string>
+    <string name="files_finding_notification_listener_with_sms">మీ నోటిఫికేషన్‌లు, వచ్చే SMSలు చదవగలదు.</string>
+    <string name="files_finding_device_admin_with_install">డివైస్ అడ్మిన్ కావాలని, ఇతర యాప్‌లను ఇన్‌స్టాల్ చేయాలని అడుగుతుంది.</string>
+    <string name="files_finding_malformed_archive">తనిఖీల నుంచి దాక్కోవడానికి యాప్ ఫైల్ ఉద్దేశపూర్వకంగా పాడు చేయబడింది.</string>
+
+    <string name="files_details_title">ఫైల్ వివరాలు</string>
+    <string name="files_detail_type">రకం</string>
+    <string name="files_detail_size">పరిమాణం</string>
+    <string name="files_detail_package">యాప్ ప్యాకేజీ</string>
+    <string name="files_detail_hash">ఫింగర్‌ప్రింట్ (SHA-256)</string>
+    <string name="files_detail_permissions">సున్నితమైన అనుమతులు</string>
+    <string name="files_kind_apk">Android యాప్ (APK)</string>
+    <string name="files_kind_zip">ఆర్కైవ్</string>
+    <string name="files_kind_pdf">PDF డాక్యుమెంట్</string>
+    <string name="files_kind_executable">కంప్యూటర్ ప్రోగ్రామ్</string>
+    <string name="files_kind_other">ఇతర ఫైల్</string>
+
+    <string name="files_error_too_large">ఈ ఫైల్ 20 MB కంటే పెద్దది.</string>
+    <string name="files_error_empty">ఈ ఫైల్ ఖాళీగా ఉంది లేదా చదవలేకపోయాం.</string>
+    <string name="files_error_rate">గత గంటలో మీరు 20 ఫైల్‌లు స్కాన్ చేశారు. తర్వాత మళ్లీ ప్రయత్నించండి.</string>
+    <string name="files_error_unavailable">ఈ సర్వర్‌లో ఫైల్ స్కానింగ్ ఆఫ్ చేయబడింది.</string>
+    <string name="files_error_offline">సర్వర్‌ను చేరుకోలేకపోయాం. కనెక్షన్ చూసి మళ్లీ ప్రయత్నించండి.</string>
+    <string name="files_error_session">మీ సెషన్ ముగిసింది. ఫైల్‌లు స్కాన్ చేయడానికి మళ్లీ సైన్ ఇన్ చేయండి.</string>
+    <string name="files_error_server">సర్వర్ ఈ ఫైల్‌ను స్కాన్ చేయలేకపోయింది. తర్వాత మళ్లీ ప్రయత్నించండి.</string>
+
+    <string name="files_blocked_build">ఫైల్ స్కానింగ్‌కు యాప్ ఆన్‌లైన్ వెర్షన్ అవసరం.</string>
+    <string name="files_blocked_offline">ఫైల్‌లు స్కాన్ చేయడానికి సెట్టింగ్‌లలో ఆఫ్‌లైన్ మోడ్ ఆఫ్ చేయండి.</string>
+    <string name="files_blocked_sign_in">ఫైల్‌లు స్కాన్ చేయడానికి సైన్ ఇన్ చేయండి. స్కాన్‌లు మీ సర్వర్‌లో జరుగుతాయి, ప్రతి ఖాతాకు పరిమితి ఉంది.</string>
+    <string name="files_go_sign_in">ఖాతాకు వెళ్లండి</string>
+</resources>

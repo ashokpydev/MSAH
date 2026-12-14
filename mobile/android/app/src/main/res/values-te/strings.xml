@@ -65,7 +65,7 @@
     <string name="settings_privacy_body">తనిఖీలు ఈ పరికరంలోనే జరుగుతాయి. సందేశం, లింక్, QR కంటెంట్ సేవ్ కాదు, పంపబడదు. కాల్ జాబితాలు, చరిత్ర, సంఘటనలు ఈ పరికరంలో ఎన్‌క్రిప్ట్ అయి ఉంటాయి, కింద తొలగించవచ్చు.</string>
     <string name="settings_services">సేవా కనెక్షన్‌లు</string>
     <string name="settings_support">సహాయం మరియు సమాచారం</string>
-    <string name="settings_notifications">నోటిఫికేషన్ కేంద్రం</string>
+    <string name="settings_notifications">నోటిఫికేషన్‌లు</string>
     <string name="settings_incidents">సంఘటన రికార్డులు</string>
     <string name="settings_family">కుటుంబ భాగస్వామ్యం</string>
     <string name="settings_account">ఖాతా మరియు సైన్-ఇన్</string>
